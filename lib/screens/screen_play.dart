@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
-import 'pantalla_seleccion_niveles.dart';
-import 'pantalla_ver_historia.dart';
+﻿import 'package:flutter/material.dart';
+import 'screen_level_select.dart';
 
 /// Pantalla intermedia de Jugar con opciones
-class PantallaJugar extends StatelessWidget {
-  const PantallaJugar({super.key});
+class ScreenPlay extends StatelessWidget {
+  const ScreenPlay({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +35,7 @@ class PantallaJugar extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const PantallaSeleccionNiveles(),
+                        builder: (_) => const ScreenLevelSelect(),
                       ),
                     );
                   },
@@ -57,7 +56,7 @@ class PantallaJugar extends StatelessWidget {
                     Navigator.pushNamed(context, '/historia');
                   },
                   icon: const Icon(Icons.book),
-                  label: const Text('Ver Historia'),
+                  label: const Text('Historia'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: Colors.deepPurple,

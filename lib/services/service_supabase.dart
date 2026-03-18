@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,11 +19,15 @@ class SupabaseService {
       final prefs = await SharedPreferences.getInstance();
       final savedLevels = prefs.getStringList('unlocked_levels');
       if (savedLevels != null) {
-        _localUnlockedLevels.addAll(savedLevels.map((e) => int.tryParse(e) ?? 0));
+        _localUnlockedLevels.addAll(
+          savedLevels.map((e) => int.tryParse(e) ?? 0),
+        );
       }
       final savedHistory = prefs.getStringList('unlocked_history');
       if (savedHistory != null) {
-        _localUnlockedHistory.addAll(savedHistory.map((e) => int.tryParse(e) ?? 0));
+        _localUnlockedHistory.addAll(
+          savedHistory.map((e) => int.tryParse(e) ?? 0),
+        );
       }
     } catch (e) {
       debugPrint('Error initializing local persistence: $e');
@@ -35,45 +39,71 @@ class SupabaseService {
   bool get isAuthenticated => currentUser != null;
   String? get userId => currentUser?.id;
 
-  // Sign Up with OTP verification
+  // Sign Up - registro directo sin verificacion de email
+  // IMPORTANTE: En Supabase Dashboard > Authentication > Settings
+  // desactiva "Enable email confirmations" para que funcione sin OTP
   Future<AuthResponse> signUp({
     required String email,
     required String password,
     required String username,
   }) async {
-    // Use signUp which will trigger email confirmation with OTP
-    return await client.auth.signUp(
+    final response = await client.auth.signUp(
       email: email,
       password: password,
       data: {'username': username},
     );
-  }
 
-  // Verify OTP code
-  Future<AuthResponse> verifyOTP({
-    required String email,
-    required String token,
-  }) async {
-    // Verify the OTP token for email confirmation
-    return await client.auth.verifyOTP(
-      email: email,
-      token: token,
-      type: OtpType.email,
-    );
-  }
-
-  // Resend OTP
-  Future<void> resendOTP(String email) async {
-    await client.auth.resend(type: OtpType.signup, email: email);
+    if (response.user != null) {
+      // Forzar la creación/actualización del perfil con el email
+      try {
+        await client.from('profiles').upsert({
+          'id': response.user!.id,
+          'username': username,
+          'email': email,
+          'updated_at': DateTime.now().toIso8601String(),
+        });
+        debugPrint('✅ Perfil creado/actualizado exitosamente para $username');
+      } catch (e) {
+        debugPrint('⚠️ Error al crear perfil manual: $e');
+        // No throw here, maybe the trigger already handled it or the table differs
+      }
+    }
+    
+    return response;
   }
 
   // Sign In
   Future<AuthResponse> signIn({
-    required String email,
+    required String emailOrUsername,
     required String password,
   }) async {
+    String loginEmail = emailOrUsername;
+
+    if (!emailOrUsername.contains('@')) {
+      try {
+        final profile = await client
+            .from('profiles')
+            .select('email, id')
+            .ilike('username', emailOrUsername.trim())
+            .maybeSingle();
+            
+        if (profile != null) {
+          if (profile['email'] != null && (profile['email'] as String).isNotEmpty) {
+            loginEmail = profile['email'] as String;
+          } else {
+            throw Exception('El usuario existe pero no tiene un correo asociado. Por favor contacta a soporte.');
+          }
+        } else {
+          throw Exception('No se encontró el usuario "$emailOrUsername".');
+        }
+      } catch (e) {
+        if (e is Exception) rethrow; // Desplazar nuestra excepcion personalizada
+        throw Exception('Error al buscar el usuario: $e');
+      }
+    }
+
     return await client.auth.signInWithPassword(
-      email: email,
+      email: loginEmail,
       password: password,
     );
   }
@@ -137,7 +167,7 @@ class SupabaseService {
   Future<void> unlockLevel(String userId, int levelId) async {
     // Update local cache immediately
     _localUnlockedLevels.add(levelId);
-    
+
     // Persist to SharedPreferences
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -146,7 +176,7 @@ class SupabaseService {
     } catch (e) {
       debugPrint('Error saving local progress: $e');
     }
-    
+
     // If user is logged in, sync with DB
     if (userId != 'local_session' && userId.isNotEmpty) {
       try {
@@ -166,7 +196,7 @@ class SupabaseService {
     _localUnlockedLevels.clear();
     _localUnlockedLevels.add(1); // Always keep level 1 unlocked
     _localUnlockedHistory.clear();
-    
+
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('unlocked_levels');
@@ -189,10 +219,10 @@ class SupabaseService {
     } catch (e) {
       debugPrint('Error saving history progress: $e');
     }
-    
+
     // Sync with DB if logged in (TODO: Add table for history progress if needed)
   }
-  
+
   bool isHistoryUnlocked(int levelId) {
     return _localUnlockedHistory.contains(levelId);
   }

@@ -120,6 +120,12 @@ class MiniMap extends PositionComponent with HasGameReference<SquishyDashGame> {
       } else if (c is Checkpoint) {
         final p = worldToMini(Offset(c.position.x, c.position.y));
         canvas.drawCircle(p, 3.0, Paint()..color = Colors.pinkAccent);
+      } else if (c is StoryNote) {
+        final p = worldToMini(Offset(c.position.x, c.position.y));
+        canvas.drawCircle(p, 3.0, Paint()..color = Colors.amber);
+      } else if (c is BandageGirl) {
+        final p = worldToMini(Offset(c.position.x, c.position.y));
+        canvas.drawCircle(p, 3.0, Paint()..color = Colors.pinkAccent);
       } else if (c is CoreFragment) {
         final p = worldToMini(Offset(c.position.x, c.position.y));
         canvas.drawCircle(p, 3.5, Paint()..color = Colors.cyanAccent);

@@ -35,8 +35,8 @@ class _VideoOverlayState extends State<VideoOverlay> {
 
       await _videoPlayerController.initialize();
 
-      // Mute video audio to prevent sound during cinematics
-      await _videoPlayerController.setVolume(0.0);
+      // Enable video audio for full cinematic experience
+      await _videoPlayerController.setVolume(1.0);
 
       _chewieController = ChewieController(
         videoPlayerController: _videoPlayerController,

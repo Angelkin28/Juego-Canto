@@ -2,13 +2,14 @@ import 'package:flame/components.dart';
 import '../components/jugador.dart';
 import '../components/platform.dart';
 import '../components/obstacles.dart';
-import 'package:flutter/material.dart';
 import '../components/collectibles.dart';
 import '../components/enemies.dart';
 import '../utils/parallax_helper.dart';
 import '../squishy_dash_game.dart';
 
-/// NIVEL 5: Entrada a la Fábrica - Mapa extenso con fuego
+
+/// NIVEL 5: Entrada a la Fabrica - Dificultad Baja (accesible)
+/// Plataformas anchas, saltos cortos, sierras lentas, checkpoint temprano
 class FactoryLevel1 extends World {
   @override
   Future<void> onLoad() async {
@@ -20,123 +21,63 @@ class FactoryLevel1 extends World {
     final spawnPoint = Vector2(100, 2400);
     add(Jugador(spawnPosition: spawnPoint));
 
-    add(Platform(position: Vector2(0, 2450), size: Vector2(250, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(350, 2350), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(270, 2400),
-        movePattern: MovePattern.vertical,
-        speed: 75,
-      ),
-    );
+    // ZONA 1: Inicio suave
+    add(Platform(position: Vector2(0, 2450), size: Vector2(350, 32), type: PlatformType.fabrica));
 
-    add(Platform(position: Vector2(650, 2250), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(Spike(position: Vector2(690, 2234)));
-    add(
-      Saw(
-        position: Vector2(550, 2300),
-        movePattern: MovePattern.horizontal,
-        speed: 80,
-      ),
-    );
+    // Salto facil a plataforma grande
+    add(Platform(position: Vector2(430, 2370), size: Vector2(280, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(500, 2330), movePattern: MovePattern.horizontal, speed: 50));
 
-    add(Platform(position: Vector2(950, 2150), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(1250, 2050), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(1170, 2100),
-        movePattern: MovePattern.circular,
-        speed: 70,
-      ),
-    );
+    // Plataforma comoda con un solo pincho
+    add(Platform(position: Vector2(800, 2290), size: Vector2(260, 32), type: PlatformType.fabrica));
+    add(Spike(position: Vector2(870, 2274)));
 
-    add(Wall(position: Vector2(1500, 1950), height: 150));
-    add(Platform(position: Vector2(1600, 1950), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(1700, 1900),
-        movePattern: MovePattern.vertical,
-        speed: 85,
-      ),
-    );
+    // Escalon sin obstaculo
+    add(Platform(position: Vector2(1150, 2210), size: Vector2(300, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(1350, 2170), movePattern: MovePattern.vertical, speed: 55));
 
-    add(Platform(position: Vector2(1950, 1850), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(2250, 1750), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(2170, 1800),
-        movePattern: MovePattern.horizontal,
-        speed: 90,
-      ),
-    );
+    // CHECKPOINT temprano (a 1/3 del nivel)
+    add(Platform(position: Vector2(1540, 2130), size: Vector2(280, 32), type: PlatformType.fabrica));
+    add(Checkpoint(position: Vector2(1560, 2100)));
+    add(StoryNote(position: Vector2(1560, 2030), levelIndex: 5));
 
-    add(Platform(position: Vector2(2550, 1650), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(Checkpoint(position: Vector2(2560, 1620)));
-    
-    // Nota de Historia (Nivel 5)
-    add(StoryNote(position: Vector2(2560, 1550), levelIndex: 5));
+    // ZONA 2: Dificultad suave
+    add(Platform(position: Vector2(1920, 2050), size: Vector2(260, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(2010, 2010), movePattern: MovePattern.horizontal, speed: 60));
 
-    add(Spike(position: Vector2(2600, 1634)));
-    add(Spike(position: Vector2(2670, 1634)));
+    add(Platform(position: Vector2(2270, 1970), size: Vector2(280, 32), type: PlatformType.fabrica));
+    add(Spike(position: Vector2(2310, 1954)));
 
-    add(Platform(position: Vector2(2900, 1550), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(2990, 1500),
-        movePattern: MovePattern.circular,
-        speed: 75,
-      ),
-    );
-    add(Platform(position: Vector2(3200, 1450), size: Vector2(150, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(2640, 1890), size: Vector2(300, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(2780, 1850), movePattern: MovePattern.circular, speed: 55));
 
-    add(Platform(position: Vector2(3500, 1350), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(3600, 1300),
-        movePattern: MovePattern.vertical,
-        speed: 80,
-      ),
-    );
-    add(Platform(position: Vector2(3850, 1250), size: Vector2(180, 32), type: PlatformType.fabrica));
+    // ZONA 3: Escalones simples sin obstaculos en algunos
+    add(Platform(position: Vector2(3040, 1810), size: Vector2(260, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3390, 1730), size: Vector2(280, 32), type: PlatformType.fabrica));
+    add(Spike(position: Vector2(3440, 1714)));
+    add(Saw(position: Vector2(3600, 1690), movePattern: MovePattern.vertical, speed: 60));
 
-    add(Platform(position: Vector2(4150, 1150), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(Wall(position: Vector2(4350, 1050), height: 150));
-    add(Platform(position: Vector2(4450, 1050), size: Vector2(200, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3760, 1650), size: Vector2(260, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(4120, 1570), size: Vector2(300, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(4250, 1530), movePattern: MovePattern.horizontal, speed: 65));
 
-    add(
-      Saw(
-        position: Vector2(4550, 1000),
-        movePattern: MovePattern.horizontal,
-        speed: 85,
-      ),
-    );
-    add(Platform(position: Vector2(4800, 950), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(4550, 850), size: Vector2(150, 32), type: PlatformType.fabrica));
+    // ZONA FINAL: Escalones directos a la meta
+    add(Platform(position: Vector2(4520, 1490), size: Vector2(260, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(4380, 1410), size: Vector2(280, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(4120, 1330), size: Vector2(260, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3860, 1250), size: Vector2(280, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3600, 1170), size: Vector2(260, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3340, 1100), size: Vector2(300, 32), type: PlatformType.fabrica));
 
-    add(Platform(position: Vector2(4250, 750), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(4350, 700),
-        movePattern: MovePattern.circular,
-        speed: 70,
-      ),
-    );
-    add(Platform(position: Vector2(3950, 650), size: Vector2(180, 32), type: PlatformType.fabrica));
-
-    add(Platform(position: Vector2(3650, 550), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(3350, 450), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(3050, 350), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(2750, 250), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(2450, 150), size: Vector2(200, 32), type: PlatformType.fabrica));
-
-    add(Goal(position: Vector2(2550, 100)));
+    add(Goal(position: Vector2(3430, 1050)));
 
     add(Wall(position: Vector2(-32, 0), height: 2500));
     add(Wall(position: Vector2(5100, 0), height: 2500));
   }
 }
 
-/// NIVEL 6: Corazón Industrial - Máxima dificultad con fuego y pistones
+/// NIVEL 6: Corazon Industrial - Dificultad Media
+/// Plataformas de tamaño medio, sierras moderadas, mas pinchos que nivel 5
 class FactoryLevel2 extends World {
   @override
   Future<void> onLoad() async {
@@ -145,158 +86,76 @@ class FactoryLevel2 extends World {
     // Parallax reutilizable nivel 6
     await addParallaxForLevel(this, 6);
 
-    final spawnPoint = Vector2(100, 2800);
+    final spawnPoint = Vector2(100, 2600);
     add(Jugador(spawnPosition: spawnPoint));
 
-    add(Platform(position: Vector2(0, 2850), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(300, 2750), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(220, 2800),
-        movePattern: MovePattern.horizontal,
-        speed: 90,
-      ),
-    );
-    add(
-      Saw(
-        position: Vector2(400, 2700),
-        movePattern: MovePattern.vertical,
-        speed: 85,
-      ),
-    );
+    // ZONA 1: Inicio moderado
+    add(Platform(position: Vector2(0, 2650), size: Vector2(280, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(250, 2610), movePattern: MovePattern.horizontal, speed: 70));
 
-    add(Platform(position: Vector2(550, 2650), size: Vector2(120, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(480, 2700),
-        movePattern: MovePattern.circular,
-        speed: 75,
-      ),
-    );
-    add(
-      Saw(
-        position: Vector2(650, 2700),
-        movePattern: MovePattern.circular,
-        speed: 75,
-      ),
-    );
+    add(Platform(position: Vector2(380, 2570), size: Vector2(180, 32), type: PlatformType.fabrica));
+    add(Spike(position: Vector2(420, 2554)));
+    add(Spike(position: Vector2(480, 2554)));
 
-    add(Platform(position: Vector2(800, 2550), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(Spike(position: Vector2(850, 2534)));
-    add(Spike(position: Vector2(920, 2534)));
+    add(Platform(position: Vector2(660, 2490), size: Vector2(160, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(590, 2540), movePattern: MovePattern.vertical, speed: 75));
 
-    add(Platform(position: Vector2(1100, 2450), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(1020, 2500),
-        movePattern: MovePattern.horizontal,
-        speed: 95,
-      ),
-    );
-    add(Platform(position: Vector2(1400, 2350), size: Vector2(180, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(920, 2410), size: Vector2(200, 32), type: PlatformType.fabrica));
+    add(Spike(position: Vector2(960, 2394)));
+    add(Saw(position: Vector2(1070, 2370), movePattern: MovePattern.circular, speed: 70));
 
-    add(Wall(position: Vector2(1650, 2250), height: 150));
-    add(Platform(position: Vector2(1750, 2250), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(1850, 2200),
-        movePattern: MovePattern.vertical,
-        speed: 90,
-      ),
-    );
+    // CHECKPOINT a mitad del nivel
+    add(Platform(position: Vector2(1220, 2330), size: Vector2(220, 32), type: PlatformType.fabrica));
+    add(Checkpoint(position: Vector2(1240, 2300)));
+    add(StoryNote(position: Vector2(1240, 2230), levelIndex: 6));
 
-    add(Platform(position: Vector2(2100, 2150), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(2400, 2050), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(2320, 2100),
-        movePattern: MovePattern.circular,
-        speed: 80,
-      ),
-    );
+    // ZONA 2: Dificultad media-alta
+    add(Saw(position: Vector2(1510, 2290), movePattern: MovePattern.horizontal, speed: 80));
+    add(Platform(position: Vector2(1650, 2250), size: Vector2(170, 32), type: PlatformType.fabrica));
+    add(Spike(position: Vector2(1690, 2234)));
 
-    add(Platform(position: Vector2(2700, 1950), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(Checkpoint(position: Vector2(2710, 1920)));
-    
-    // Nota de Historia (Nivel 6)
-    add(StoryNote(position: Vector2(2710, 1850), levelIndex: 6));
+    add(Platform(position: Vector2(1920, 2170), size: Vector2(180, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(1850, 2220), movePattern: MovePattern.vertical, speed: 82));
+    add(Spike(position: Vector2(2020, 2154)));
 
-    add(
-      Saw(
-        position: Vector2(2800, 1900),
-        movePattern: MovePattern.horizontal,
-        speed: 90,
-      ),
-    );
-    add(Platform(position: Vector2(3050, 1850), size: Vector2(150, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(2200, 2090), size: Vector2(160, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(2280, 2040), movePattern: MovePattern.circular, speed: 75));
 
-    add(Platform(position: Vector2(3350, 1750), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(Spike(position: Vector2(3400, 1734)));
-    add(
-      Saw(
-        position: Vector2(3540, 1700),
-        movePattern: MovePattern.vertical,
-        speed: 85,
-      ),
-    );
+    add(Platform(position: Vector2(2460, 2010), size: Vector2(180, 32), type: PlatformType.fabrica));
+    add(Spike(position: Vector2(2490, 1994)));
+    add(Spike(position: Vector2(2550, 1994)));
+    add(Saw(position: Vector2(2680, 1970), movePattern: MovePattern.horizontal, speed: 85));
 
-    add(Platform(position: Vector2(3700, 1650), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(4000, 1550), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(
-      Saw(
-        position: Vector2(3920, 1600),
-        movePattern: MovePattern.circular,
-        speed: 75,
-      ),
-    );
+    // ZONA 3: Tramo final con mas obstaculos
+    add(Platform(position: Vector2(2850, 1930), size: Vector2(170, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(2930, 1880), movePattern: MovePattern.vertical, speed: 80));
 
-    add(Wall(position: Vector2(4250, 1450), height: 150));
-    add(Platform(position: Vector2(4350, 1450), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(4650, 1350), size: Vector2(150, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3110, 1850), size: Vector2(160, 32), type: PlatformType.fabrica));
+    add(Spike(position: Vector2(3140, 1834)));
 
-    add(
-      Saw(
-        position: Vector2(4540, 1400),
-        movePattern: MovePattern.horizontal,
-        speed: 95,
-      ),
-    );
-    add(Platform(position: Vector2(4950, 1250), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(5250, 1150), size: Vector2(180, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3370, 1770), size: Vector2(200, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(3450, 1720), movePattern: MovePattern.circular, speed: 78));
+    add(Spike(position: Vector2(3500, 1754)));
 
-    add(
-      Saw(
-        position: Vector2(5170, 1200),
-        movePattern: MovePattern.vertical,
-        speed: 90,
-      ),
-    );
-    add(Platform(position: Vector2(5550, 1050), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(5300, 950), size: Vector2(180, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3670, 1690), size: Vector2(170, 32), type: PlatformType.fabrica));
+    add(Saw(position: Vector2(3780, 1650), movePattern: MovePattern.horizontal, speed: 85));
 
-    add(
-      Saw(
-        position: Vector2(5390, 900),
-        movePattern: MovePattern.circular,
-        speed: 80,
-      ),
-    );
-    add(Platform(position: Vector2(5000, 850), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(4700, 750), size: Vector2(150, 32), type: PlatformType.fabrica));
+    // Escalada final hacia la meta
+    add(Platform(position: Vector2(3960, 1610), size: Vector2(180, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3750, 1530), size: Vector2(160, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3540, 1450), size: Vector2(180, 32), type: PlatformType.fabrica));
+    add(Spike(position: Vector2(3560, 1434)));
+    add(Platform(position: Vector2(3330, 1370), size: Vector2(200, 32), type: PlatformType.fabrica));
+    add(Platform(position: Vector2(3120, 1290), size: Vector2(180, 32), type: PlatformType.fabrica));
 
-    add(Platform(position: Vector2(4400, 650), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(4100, 550), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(3800, 450), size: Vector2(150, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(3500, 350), size: Vector2(180, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(3200, 250), size: Vector2(200, 32), type: PlatformType.fabrica));
-    add(Platform(position: Vector2(2900, 150), size: Vector2(180, 32), type: PlatformType.fabrica));
+    add(Goal(position: Vector2(3200, 1240)));
 
-    add(Goal(position: Vector2(3000, 100)));
-
-    add(Wall(position: Vector2(-32, 0), height: 2900));
-    add(Wall(position: Vector2(5800, 0), height: 2900));
+    add(Wall(position: Vector2(-32, 0), height: 2700));
+    add(Wall(position: Vector2(4300, 0), height: 2700));
   }
 }
+
+
 
 /// NIVEL 7 (BOSS): Mega-Pistonbot 3000 - Arena extensa con fragmento rojo
 class FactoryBossLevel extends World with HasGameReference<SquishyDashGame> {

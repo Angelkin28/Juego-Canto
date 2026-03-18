@@ -1,4 +1,4 @@
-import 'servicio_supabase.dart';
+﻿import 'service_supabase.dart';
 
 /// Leaderboard service for managing scores
 class LeaderboardService {

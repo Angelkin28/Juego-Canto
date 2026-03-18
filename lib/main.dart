@@ -1,18 +1,18 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config/supabase_config.dart';
-import 'screens/pantalla_bienvenida.dart';
-import 'screens/pantalla_iniciar_sesion.dart';
-import 'screens/pantalla_registro.dart';
-import 'screens/pantalla_menu_principal.dart';
-import 'screens/pantalla_ver_historia.dart';
-import 'screens/pantalla_jugar.dart';
-import 'screens/pantalla_tienda.dart';
-import 'screens/pantalla_records.dart';
+import 'screens/screen_welcome.dart';
+import 'screens/screen_login.dart';
+import 'screens/screen_register.dart';
+import 'screens/screen_main_menu.dart';
+import 'screens/screen_story_viewer.dart';
+import 'screens/screen_play.dart';
+import 'screens/screen_shop.dart';
+import 'screens/screen_records.dart';
 import 'services/audio_service.dart';
-import 'screens/pantalla_seleccion_niveles.dart';
-import 'services/servicio_stripe.dart';
+import 'screens/screen_level_select.dart';
+import 'services/service_stripe.dart';
 
 import 'package:flutter/foundation.dart'; // For kIsWeb
 
@@ -62,15 +62,15 @@ class SquishyDashApp extends StatelessWidget {
       initialRoute: '/',
       navigatorObservers: [audioRouteObserver],
       routes: {
-        '/': (_) => const PantallaBienvenida(),
-        '/login': (_) => const PantallaIniciarSesion(),
-        '/registro': (_) => const PantallaRegistro(),
-        '/menu': (_) => const PantallaMenuPrincipal(),
-        '/jugar': (_) => const PantallaJugar(),
-        '/niveles': (_) => const PantallaSeleccionNiveles(),
-        '/historia': (_) => const PantallaVerHistoria(),
-        '/tienda': (_) => const PantallaTienda(),
-        '/records': (_) => const PantallaRecords(),
+        '/': (_) => const ScreenWelcome(),
+        '/login': (_) => const ScreenLogin(),
+        '/registro': (_) => const ScreenRegister(),
+        '/menu': (_) => const ScreenMainMenu(),
+        '/jugar': (_) => const ScreenPlay(),
+        '/niveles': (_) => const ScreenLevelSelect(),
+        '/historia': (_) => const ScreenStoryViewer(),
+        '/tienda': (_) => const ScreenShop(),
+        '/records': (_) => const ScreenRecords(),
       },
     );
   }

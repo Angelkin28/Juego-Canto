@@ -2,7 +2,6 @@ import 'package:flame/components.dart';
 import 'forest_levels.dart';
 import 'ruins_levels.dart';
 import 'factory_levels.dart';
-import 'ruins_levels.dart';
 
 /// Sistema de gestión de niveles - 10 niveles épicos que cuentan toda la historia
 class LevelManager {

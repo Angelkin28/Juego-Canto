@@ -1,5 +1,4 @@
 import 'package:flame/components.dart';
-import 'package:flutter/material.dart';
 import '../components/jugador.dart';
 import '../components/platform.dart';
 import '../components/obstacles.dart';
@@ -19,8 +18,14 @@ class ForestLevel1 extends World {
 
     try {
       // Suelo base (Visualmente son bloques, físicamente es una sola pieza para evitar atascos)
-      add(Platform(position: Vector2(0, 200), size: Vector2(1000, 128), type: PlatformType.bosque));
-      
+      add(
+        Platform(
+          position: Vector2(0, 200),
+          size: Vector2(1000, 128),
+          type: PlatformType.bosque,
+        ),
+      );
+
       // Jugador
       final spawnPoint = Vector2(100, 180);
       add(Jugador(spawnPosition: spawnPoint));
@@ -28,9 +33,15 @@ class ForestLevel1 extends World {
       // Obstáculos iniciales
       add(Spike(position: Vector2(300, 184)));
       add(Spike(position: Vector2(450, 184)));
-      
+
       // Plataformas elevadas
-      add(Platform(position: Vector2(550, 120), size: Vector2(150, 80), type: PlatformType.bosque));
+      add(
+        Platform(
+          position: Vector2(550, 120),
+          size: Vector2(150, 80),
+          type: PlatformType.bosque,
+        ),
+      );
       add(
         Saw(
           position: Vector2(625, 100),
@@ -40,7 +51,13 @@ class ForestLevel1 extends World {
       );
 
       // Más obstáculos
-      add(Platform(position: Vector2(800, 200), size: Vector2(300, 400), type: PlatformType.bosque));
+      add(
+        Platform(
+          position: Vector2(800, 200),
+          size: Vector2(300, 400),
+          type: PlatformType.bosque,
+        ),
+      );
       add(Spike(position: Vector2(850, 184)));
       add(Spike(position: Vector2(950, 184)));
 
@@ -68,180 +85,205 @@ class ForestLevel1 extends World {
   }
 }
 
-/// NIVEL 2: Bosque Corrupto - Mapa muy extenso
+/// NIVEL 2: Bosque Corrupto — Dificultad baja-media, diseño accesible
 class ForestLevel2 extends World {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-
-    // Parallax reutilizable nivel 2
     await addParallaxForLevel(this, 2);
 
-    print('LOADING FOREST LEVEL 2');
-    final spawnPoint = Vector2(100, 2200);
-    print('Spawn Point Level 2: $spawnPoint');
+    // Spawn en la plataforma base
+    final spawnPoint = Vector2(100, 2150);
     add(Jugador(spawnPosition: spawnPoint));
 
-    add(Platform(position: Vector2(0, 2250), size: Vector2(250, 32), type: PlatformType.bosque));
-    add(Platform(position: Vector2(350, 2150), size: Vector2(180, 32), type: PlatformType.bosque));
+    // ── ZONA INICIAL ───────────────────────────────────────────
+    // Suelo largo para que el jugador se oriente
     add(
-      Saw(
-        position: Vector2(270, 2200),
-        movePattern: MovePattern.horizontal,
-        speed: 60,
+      Platform(
+        position: Vector2(0, 2200),
+        size: Vector2(400, 32),
+        type: PlatformType.bosque,
       ),
     );
 
-    add(Platform(position: Vector2(650, 2050), size: Vector2(150, 32), type: PlatformType.bosque));
+    // Primera sierra: horizontal simple, lenta
     add(
       Saw(
-        position: Vector2(550, 2100),
-        movePattern: MovePattern.circular,
+        position: Vector2(320, 2160),
+        movePattern: MovePattern.horizontal,
+        speed: 50,
+      ),
+    );
+
+    // Salto a plataforma ancha
+    add(
+      Platform(
+        position: Vector2(480, 2110),
+        size: Vector2(280, 32),
+        type: PlatformType.bosque,
+      ),
+    );
+
+    // Plataforma con salto cómodo
+    add(
+      Platform(
+        position: Vector2(820, 2020),
+        size: Vector2(280, 32),
+        type: PlatformType.bosque,
+      ),
+    );
+    add(Spike(position: Vector2(860, 2004)));
+
+    // Sierra lenta horizontal
+    add(
+      Saw(
+        position: Vector2(1000, 1990),
+        movePattern: MovePattern.horizontal,
         speed: 55,
       ),
     );
-    add(Spike(position: Vector2(690, 2034)));
-
-    add(Platform(position: Vector2(900, 1950), size: Vector2(180, 32), type: PlatformType.bosque));
-    add(Wall(position: Vector2(1150, 1850), height: 150));
-    add(Platform(position: Vector2(1250, 1850), size: Vector2(200, 32), type: PlatformType.bosque));
-
     add(
-      Saw(
-        position: Vector2(1350, 1800),
-        movePattern: MovePattern.vertical,
-        speed: 65,
+      Platform(
+        position: Vector2(1160, 1930),
+        size: Vector2(300, 32),
+        type: PlatformType.bosque,
       ),
     );
-    add(Platform(position: Vector2(1550, 1750), size: Vector2(150, 32), type: PlatformType.bosque));
-    add(Platform(position: Vector2(1800, 1650), size: Vector2(180, 32), type: PlatformType.bosque));
+
+    // ── ZONA MEDIA — Checkpoint ────────────────────────────────
+    add(
+      Platform(
+        position: Vector2(1520, 1840),
+        size: Vector2(280, 32),
+        type: PlatformType.bosque,
+      ),
+    );
+    add(Checkpoint(position: Vector2(1540, 1810)));
 
     add(
+      Platform(
+        position: Vector2(1860, 1760),
+        size: Vector2(280, 32),
+        type: PlatformType.bosque,
+      ),
+    );
+    add(
       Saw(
-        position: Vector2(1720, 1700),
+        position: Vector2(1950, 1730),
         movePattern: MovePattern.horizontal,
-        speed: 70,
-      ),
-    );
-    // Sierra que sigue al jugador en nivel 2
-    add(
-      Saw(
-        position: Vector2(1850, 1700),
-        movePattern: MovePattern.follow,
-        speed: 80,
-      ),
-    );
-    add(Platform(position: Vector2(2100, 1550), size: Vector2(150, 32), type: PlatformType.bosque));
-    add(Spike(position: Vector2(2130, 1534)));
-    add(Spike(position: Vector2(2180, 1534)));
-
-    add(Platform(position: Vector2(2350, 1450), size: Vector2(200, 32), type: PlatformType.bosque));
-    add(Checkpoint(position: Vector2(2360, 1420)));
-    
-    // Nota de Historia (Nivel 2)
-    add(StoryNote(position: Vector2(2360, 1350), levelIndex: 2));
-
-    add(
-      Saw(
-        position: Vector2(2450, 1400),
-        movePattern: MovePattern.circular,
         speed: 60,
       ),
     );
-    add(Platform(position: Vector2(2650, 1350), size: Vector2(180, 32), type: PlatformType.bosque));
 
-    add(Platform(position: Vector2(2950, 1250), size: Vector2(150, 32), type: PlatformType.bosque));
-    add(Platform(position: Vector2(3200, 1150), size: Vector2(180, 32), type: PlatformType.bosque));
+    // Nota de Historia (Nivel 2)
+    add(StoryNote(position: Vector2(1870, 1690), levelIndex: 2));
+
+    // ── ZONA FINAL ─────────────────────────────────────────────
     add(
-      Saw(
-        position: Vector2(3120, 1200),
-        movePattern: MovePattern.vertical,
-        speed: 70,
+      Platform(
+        position: Vector2(2200, 1680),
+        size: Vector2(260, 32),
+        type: PlatformType.bosque,
       ),
     );
-
-    add(Wall(position: Vector2(3450, 1050), height: 150));
-    add(Platform(position: Vector2(3550, 1050), size: Vector2(200, 32), type: PlatformType.bosque));
-    add(Platform(position: Vector2(3850, 1150), size: Vector2(150, 32), type: PlatformType.bosque));
+    add(Spike(position: Vector2(2240, 1664)));
+    add(Spike(position: Vector2(2280, 1664)));
 
     add(
+      Platform(
+        position: Vector2(2520, 1600),
+        size: Vector2(280, 32),
+        type: PlatformType.bosque,
+      ),
+    );
+    add(
       Saw(
-        position: Vector2(3770, 1100),
+        position: Vector2(2600, 1570),
         movePattern: MovePattern.horizontal,
-        speed: 75,
+        speed: 55,
       ),
     );
-    add(Platform(position: Vector2(4100, 1050), size: Vector2(180, 32), type: PlatformType.bosque));
-    add(Platform(position: Vector2(4400, 950), size: Vector2(150, 32), type: PlatformType.bosque));
 
-    add(Platform(position: Vector2(4200, 850), size: Vector2(200, 32), type: PlatformType.bosque));
     add(
-      Saw(
-        position: Vector2(4300, 800),
-        movePattern: MovePattern.circular,
-        speed: 65,
+      Platform(
+        position: Vector2(2860, 1520),
+        size: Vector2(300, 32),
+        type: PlatformType.bosque,
       ),
     );
-    add(Platform(position: Vector2(3900, 750), size: Vector2(180, 32), type: PlatformType.bosque));
 
-    add(Platform(position: Vector2(3600, 650), size: Vector2(150, 32), type: PlatformType.bosque));
-    add(Platform(position: Vector2(3300, 550), size: Vector2(180, 32), type: PlatformType.bosque));
-    add(Spike(position: Vector2(3350, 534)));
-    add(Platform(position: Vector2(3000, 450), size: Vector2(200, 32), type: PlatformType.bosque));
+    // Meta
+    add(Goal(position: Vector2(2960, 1480)));
 
-    add(Wall(position: Vector2(2800, 350), height: 150));
-    add(Platform(position: Vector2(2500, 350), size: Vector2(200, 32), type: PlatformType.bosque));
-    add(Platform(position: Vector2(2200, 250), size: Vector2(180, 32), type: PlatformType.bosque));
-    add(Platform(position: Vector2(1900, 150), size: Vector2(200, 32), type: PlatformType.bosque));
-
-    add(Goal(position: Vector2(2000, 100)));
-
-    add(Wall(position: Vector2(-32, 0), height: 2300));
-    add(Wall(position: Vector2(4600, 0), height: 2300));
+    // Paredes límite
+    add(Wall(position: Vector2(-32, 1400), height: 900));
+    add(Wall(position: Vector2(3232, 1400), height: 900));
   }
 }
 
-/// NIVEL 3: La Selva de los Monos - Dificultad Media/Alta
-/// Más enemigos y plataformas más pequeñas
+/// NIVEL 3: La Selva de los Monos - Dificultad Alta
+/// Plataformas pequenas, saltos largos, muchas sierras y pinchos
 class ForestLevel3 extends World {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
     await addParallaxForLevel(this, 3);
 
-    final spawnPoint = Vector2(100, 180);
+    final spawnPoint = Vector2(100, 2350);
     add(Jugador(spawnPosition: spawnPoint));
 
-    // Suelo seguro
-    add(Platform(position: Vector2(0, 200), size: Vector2(300, 400), type: PlatformType.bosque));
+    // ZONA INICIAL
+    add(Platform(position: Vector2(0, 2400), size: Vector2(220, 32), type: PlatformType.bosque));
+    add(Saw(position: Vector2(180, 2360), movePattern: MovePattern.horizontal, speed: 80));
 
-    // -- SECCIÓN 1: Patrulla Rápida --
-    add(Platform(position: Vector2(400, 200), size: Vector2(250, 32), type: PlatformType.bosque));
+    add(Platform(position: Vector2(320, 2310), size: Vector2(110, 32), type: PlatformType.bosque));
+    add(Spike(position: Vector2(380, 2294)));
 
-    // -- SECCIÓN 2: Saltos de Fe --
-    add(Platform(position: Vector2(750, 250), size: Vector2(150, 32), type: PlatformType.bosque));
-    add(Spike(position: Vector2(825, 234))); // Pincho al borde
+    add(Platform(position: Vector2(530, 2240), size: Vector2(90, 32), type: PlatformType.bosque));
+    add(Saw(position: Vector2(460, 2290), movePattern: MovePattern.vertical, speed: 85));
 
-    add(Platform(position: Vector2(1000, 200), size: Vector2(150, 32), type: PlatformType.bosque));
+    add(Platform(position: Vector2(720, 2170), size: Vector2(130, 32), type: PlatformType.bosque));
+    add(Spike(position: Vector2(740, 2154)));
+    add(Spike(position: Vector2(800, 2154)));
+    add(Saw(position: Vector2(870, 2220), movePattern: MovePattern.circular, speed: 70));
 
-    // -- SECCIÓN 3: Plataformas Elevadas --
-    add(Platform(position: Vector2(1250, 100), size: Vector2(200, 32), type: PlatformType.bosque));
-    
-    // Nota de Historia (Nivel 3)
-    add(StoryNote(position: Vector2(1250, 50), levelIndex: 3));
+    // CHECKPOINT A MITAD
+    add(Platform(position: Vector2(1020, 2100), size: Vector2(160, 32), type: PlatformType.bosque));
+    add(Checkpoint(position: Vector2(1040, 2070)));
+    add(StoryNote(position: Vector2(1040, 2000), levelIndex: 3));
 
-    add(Platform(position: Vector2(1550, 150), size: Vector2(150, 32), type: PlatformType.bosque));
-    
-    // -- SECCIÓN 4: Zona de Peligro --
-    add(Platform(position: Vector2(1800, 200), size: Vector2(400, 32), type: PlatformType.bosque));
-    add(Spike(position: Vector2(2000, 184)));
+    // ZONA MEDIA
+    add(Saw(position: Vector2(1250, 2060), movePattern: MovePattern.horizontal, speed: 95));
+    add(Platform(position: Vector2(1380, 2020), size: Vector2(100, 32), type: PlatformType.bosque));
+    add(Spike(position: Vector2(1420, 2004)));
 
-    // Meta
-    add(Goal(position: Vector2(2300, 150)));
+    add(Platform(position: Vector2(1580, 1940), size: Vector2(90, 32), type: PlatformType.bosque));
+    add(Saw(position: Vector2(1510, 1990), movePattern: MovePattern.vertical, speed: 90));
 
-    // Límites
-    add(Wall(position: Vector2(-32, -200), height: 600));
-    add(Wall(position: Vector2(2400, -200), height: 600));
+    add(Platform(position: Vector2(1770, 1870), size: Vector2(110, 32), type: PlatformType.bosque));
+    add(Saw(position: Vector2(1820, 1820), movePattern: MovePattern.circular, speed: 75));
+
+    add(Platform(position: Vector2(1980, 1800), size: Vector2(100, 32), type: PlatformType.bosque));
+    add(Spike(position: Vector2(2000, 1784)));
+    add(Spike(position: Vector2(2040, 1784)));
+    add(Saw(position: Vector2(2160, 1850), movePattern: MovePattern.horizontal, speed: 100));
+
+    // ZONA FINAL
+    add(Platform(position: Vector2(2280, 1730), size: Vector2(150, 32), type: PlatformType.bosque));
+    add(Spike(position: Vector2(2300, 1714)));
+    add(Spike(position: Vector2(2340, 1714)));
+    add(Spike(position: Vector2(2380, 1714)));
+    add(Saw(position: Vector2(2500, 1780), movePattern: MovePattern.vertical, speed: 90));
+
+    add(Platform(position: Vector2(2610, 1660), size: Vector2(120, 32), type: PlatformType.bosque));
+    add(Saw(position: Vector2(2680, 1610), movePattern: MovePattern.circular, speed: 80));
+
+    add(Platform(position: Vector2(2750, 1630), size: Vector2(200, 32), type: PlatformType.bosque));
+    add(Goal(position: Vector2(2820, 1600)));
+
+    // Limites
+    add(Wall(position: Vector2(-32, 1500), height: 1000));
+    add(Wall(position: Vector2(3050, 1500), height: 1000));
   }
 }
 
@@ -253,7 +295,7 @@ class ForestBossLevel extends World with HasGameReference<SquishyDashGame> {
 
     // Parallax reutilizable nivel 4 (boss)
     await addParallaxForLevel(this, 4);
-    
+
     // Enable Boss Health Bar
     game.showBossHealth = true;
     game.bossHealth = 5;
@@ -261,19 +303,25 @@ class ForestBossLevel extends World with HasGameReference<SquishyDashGame> {
     // Arena plana simple
     final floorY = 2000.0;
     final arenaWidth = 1200.0;
-    
+
     // Suelo
-    add(Platform(position: Vector2(0, floorY), size: Vector2(arenaWidth, 32), type: PlatformType.bosque));
-    
+    add(
+      Platform(
+        position: Vector2(0, floorY),
+        size: Vector2(arenaWidth, 32),
+        type: PlatformType.bosque,
+      ),
+    );
+
     // Paredes
     add(Wall(position: Vector2(-32, floorY - 600), height: 600));
     add(Wall(position: Vector2(arenaWidth, floorY - 600), height: 600));
 
-    // Jugador (Izquierda)
-    add(Jugador(spawnPosition: Vector2(100, floorY - 50)));
-    
+    // Jugador (Izquierda) — spawn justo encima del suelo (floorY - halfSize)
+    add(Jugador(spawnPosition: Vector2(100, floorY - 20)));
+
     // BOSS: Guardian del Bosque (Derecha)
-    add(ForestGuardian(position: Vector2(arenaWidth - 200, floorY - 50)));
+    add(ForestGuardian(position: Vector2(arenaWidth - 200, floorY - 40)));
 
     // Nota de Historia (Nivel 4)
     add(StoryNote(position: Vector2(600, floorY - 200), levelIndex: 4));

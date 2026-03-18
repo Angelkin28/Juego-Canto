@@ -51,18 +51,32 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
   int saltosRestantes = 2; // Permite doble salto
   bool puedeDoubleSaltar = true;
   bool aplastamientoActivo = false;
-  
-  // Superpoder
+  double _aplastamientoTimer = 0.0; // Contador de duración (máx 1.3s)
+
+  // ── Superpoder (Dash) ─────────────────────────────────────
   bool superpoderActivo = false;
   double superpoderTimer = 0.0;
-  double superpoderDuracion = 0.2; // Duración del dash
+  double superpoderDuracion = 0.2;
   double superpoderCooldown = 0.0;
+
+  // ── Escudo (Shield) ──────────────────────────────────────
+  bool escudoActivo = false;
+  double escudoTimer = 0.0;
+  double escudoCooldown = 0.0;
+
+  // ── Super Salto ───────────────────────────────────────────
+  double superSaltoCooldown = 0.0;
+
+  // ── Tiempo Lento (Slow Time) ──────────────────────────────
+  bool tiempoLentoActivo = false;
+  double tiempoLentoTimer = 0.0;
+  double tiempoLentoCooldown = 0.0;
 
   // Tracking de entrada
   bool moverIzquierda = false;
   bool moverDerecha = false;
   bool saltoPresionado = false;
-  
+
   // Spawn
   late Vector2 spawnPosition;
 
@@ -71,9 +85,9 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
   double tiempoMuerte = 0;
   double _invulnerableTimer = 0.0; // Tiempo de invulnerabilidad tras reaparecer
   double _continuousFallTimer = 0.0; // Timer for continuous falling state
-  
+
   Jugador({required this.spawnPosition});
-  
+
   // Sprites especiales
   Sprite? spriteAplastamiento;
   Sprite? spriteAplastamientoFinal;
@@ -81,20 +95,28 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
   bool get esInvulnerable =>
       _invulnerableTimer > 0 ||
       superpoderActivo ||
+      escudoActivo ||
       aplastamientoActivo ||
       current == EstadoJugador.muriendo;
 
   @override
   bool onKeyEvent(KeyEvent event, Set<LogicalKeyboardKey> keysPressed) {
-    // Horizontal movement
-    final isLeft = keysPressed.contains(LogicalKeyboardKey.keyA);
-    final isRight = keysPressed.contains(LogicalKeyboardKey.keyD);
+    // Horizontal movement: A/D o Flechas ←/→
+    final isLeft =
+        keysPressed.contains(LogicalKeyboardKey.keyA) ||
+        keysPressed.contains(LogicalKeyboardKey.arrowLeft);
+    final isRight =
+        keysPressed.contains(LogicalKeyboardKey.keyD) ||
+        keysPressed.contains(LogicalKeyboardKey.arrowRight);
 
     moverIzquierda = isLeft;
     moverDerecha = isRight;
 
-    // Jump (Space)
-    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.space) {
+    // Jump (Space o Flecha ↑ o W)
+    if (event is KeyDownEvent &&
+        (event.logicalKey == LogicalKeyboardKey.space ||
+            event.logicalKey == LogicalKeyboardKey.arrowUp ||
+            event.logicalKey == LogicalKeyboardKey.keyW)) {
       activarSalto();
       return true;
     }
@@ -106,12 +128,31 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
     }
 
     // Ground Pound (S or Down Arrow)
-    if (event is KeyDownEvent && 
-       (event.logicalKey == LogicalKeyboardKey.keyS || event.logicalKey == LogicalKeyboardKey.arrowDown)) {
+    if (event is KeyDownEvent &&
+        (event.logicalKey == LogicalKeyboardKey.keyS ||
+            event.logicalKey == LogicalKeyboardKey.arrowDown)) {
       activarAplastamiento();
       return true;
     }
-    
+
+    // Escudo / Shield (E)
+    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.keyE) {
+      activarEscudo();
+      return true;
+    }
+
+    // Super Salto (R)
+    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.keyR) {
+      activarSuperSalto();
+      return true;
+    }
+
+    // Tiempo Lento (T)
+    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.keyT) {
+      activarTiempoLento();
+      return true;
+    }
+
     return super.onKeyEvent(event, keysPressed);
   }
 
@@ -144,11 +185,13 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
   void activarAplastamiento() {
     if (!enSuelo && !aplastamientoActivo && current != EstadoJugador.muriendo) {
       aplastamientoActivo = true;
-      velocity.x = 0; // Detener movimiento horizontal
-      velocity.y = 800.0; // Velocidad de caída rápida
-      current = EstadoJugador.aplastamiento; 
+      _aplastamientoTimer = 1.3; // Duración máxima
+      velocity.x = 0;
+      velocity.y = 800.0;
+      current = EstadoJugador.aplastamiento;
     }
   }
+
   // Power-up flags
   bool _doubleSpeedActive = false;
   int _bossImmunityHits = 0;
@@ -169,17 +212,21 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
     anchor = Anchor.center;
 
     add(RectangleHitbox());
-    
-    animations = {}; 
-    
+
+    animations = {};
+
     try {
       await _cargarAnimaciones();
       current = EstadoJugador.idle;
     } catch (e) {
       print('Error loading player animations: $e');
       // Fallback to avoid crash
-      final placeholder = await game.loadSprite('Componentes/sierra.png'); // Use any available sprite
-      final fallbackAnim = SpriteAnimation.spriteList([placeholder], stepTime: 1);
+      final placeholder = await game.loadSprite(
+        'Componentes/sierra.png',
+      ); // Use any available sprite
+      final fallbackAnim = SpriteAnimation.spriteList([
+        placeholder,
+      ], stepTime: 1);
       animations = {
         EstadoJugador.idle: fallbackAnim,
         EstadoJugador.corriendoDerecha: fallbackAnim,
@@ -203,49 +250,109 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
   }
 
   Future<void> _cargarAnimaciones() async {
-    final spritePoseBase = await game.loadSprite('jugador/jugador_pose_base.png');
-    final spriteCorriendoDerecha = await game.loadSprite('jugador/Jugador_corriendo_derecha.png');
-    final spriteCorriendoIzquierda = await game.loadSprite('jugador/Jugador_corriendo_izquierda.png');
+    final spritePoseBase = await game.loadSprite(
+      'jugador/jugador_pose_base.png',
+    );
+    final spriteCorriendoDerecha = await game.loadSprite(
+      'jugador/Jugador_corriendo_derecha.png',
+    );
+    final spriteCorriendoIzquierda = await game.loadSprite(
+      'jugador/Jugador_corriendo_izquierda.png',
+    );
     final spriteDashDerecha = await game.loadSprite('jugador/Dash_Derecha.png');
-    final spriteDashIzquierda = await game.loadSprite('jugador/Dash_Izquierda.png');
-    final spriteSaltando = await game.loadSprite('jugador/jugador_saltando.png');
+    final spriteDashIzquierda = await game.loadSprite(
+      'jugador/Dash_Izquierda.png',
+    );
+    final spriteSaltando = await game.loadSprite(
+      'jugador/jugador_saltando.png',
+    );
     final spriteCayendo = await game.loadSprite('jugador/jugador_cayendo.png');
-    final spriteAterrizando = await game.loadSprite('jugador/jugador_aterrizando.png');
-    final spriteAgarreParedDerecha = await game.loadSprite('jugador/jugador_agarre_pared_derecha.png');
-    final spriteAgarreParedIzquierda = await game.loadSprite('jugador/jugador_agarre_pared_izquierda.png');
-    final spriteDobleSalto = await game.loadSprite('jugador/jugador_doble_salto_habilidad.png');
-    final spriteMuerteFase1 = await game.loadSprite('jugador/jugador_muerte_fase_1.png');
-    final spriteMuerteFase2 = await game.loadSprite('jugador/jugador_muerte_fase_2.png');
-    final spriteMuerteFaseFinal = await game.loadSprite('jugador/jugador__muerte_fase_final.png');
-    final spriteVictoria = await game.loadSprite('jugador/jugador_celebrando_victoria.png');
-    
-    // Ground Pound Sprites
-    final spriteAplastamiento = await game.loadSprite('jugador/jugador_aplastamiento.png');
-    final spriteAplastamientoFinal = await game.loadSprite('jugador/jugador_aplastamiento_final.png');
-
-    // Animation: Base -> Running (2 frames) to simulate movement
-    final runningAnim = SpriteAnimation.spriteList(
-      [spritePoseBase, spriteCorriendoDerecha],
-      stepTime: 0.15,
+    final spriteAterrizando = await game.loadSprite(
+      'jugador/jugador_aterrizando.png',
+    );
+    final spriteAgarreParedDerecha = await game.loadSprite(
+      'jugador/jugador_agarre_pared_derecha.png',
+    );
+    final spriteAgarreParedIzquierda = await game.loadSprite(
+      'jugador/jugador_agarre_pared_izquierda.png',
+    );
+    final spriteDobleSalto = await game.loadSprite(
+      'jugador/jugador_doble_salto_habilidad.png',
+    );
+    final spriteMuerteFase1 = await game.loadSprite(
+      'jugador/jugador_muerte_fase_1.png',
+    );
+    final spriteMuerteFase2 = await game.loadSprite(
+      'jugador/jugador_muerte_fase_2.png',
+    );
+    final spriteMuerteFaseFinal = await game.loadSprite(
+      'jugador/jugador__muerte_fase_final.png',
+    );
+    final spriteVictoria = await game.loadSprite(
+      'jugador/jugador_celebrando_victoria.png',
     );
 
+    // Ground Pound Sprites
+    final spriteAplastamiento = await game.loadSprite(
+      'jugador/jugador_aplastamiento.png',
+    );
+    final spriteAplastamientoFinal = await game.loadSprite(
+      'jugador/jugador_aplastamiento_final.png',
+    );
+
+    // Animation: Base -> Running (2 frames) to simulate movement
+    final runningAnim = SpriteAnimation.spriteList([
+      spritePoseBase,
+      spriteCorriendoDerecha,
+    ], stepTime: 0.15);
+
     animations = {
-      EstadoJugador.idle: SpriteAnimation.spriteList([spritePoseBase], stepTime: 0.2),
+      EstadoJugador.idle: SpriteAnimation.spriteList([
+        spritePoseBase,
+      ], stepTime: 0.2),
       EstadoJugador.corriendoDerecha: runningAnim,
       EstadoJugador.corriendoIzquierda: runningAnim, // Will be flipped
-      EstadoJugador.saltando: SpriteAnimation.spriteList([spriteSaltando], stepTime: 0.2),
-      EstadoJugador.cayendo: SpriteAnimation.spriteList([spriteCayendo], stepTime: 0.2),
-      EstadoJugador.aterrizando: SpriteAnimation.spriteList([spriteAterrizando], stepTime: 0.1),
-      EstadoJugador.agarreParedDerecha: SpriteAnimation.spriteList([spriteAgarreParedDerecha], stepTime: 0.2),
-      EstadoJugador.agarreParedIzquierda: SpriteAnimation.spriteList([spriteAgarreParedIzquierda], stepTime: 0.2),
-      EstadoJugador.dobleSalto: SpriteAnimation.spriteList([spriteDobleSalto], stepTime: 0.15),
-      EstadoJugador.dashDerecha: SpriteAnimation.spriteList([spriteDashDerecha], stepTime: 0.1),
-      EstadoJugador.dashIzquierda: SpriteAnimation.spriteList([spriteDashIzquierda], stepTime: 0.1),
-      EstadoJugador.muriendo: SpriteAnimation.spriteList([spriteMuerteFase1, spriteMuerteFase2, spriteMuerteFaseFinal], stepTime: 0.2, loop: false),
-      EstadoJugador.victoria: SpriteAnimation.spriteList([spriteVictoria], stepTime: 0.3, loop: true),
-      EstadoJugador.aplastamiento: SpriteAnimation.spriteList([spriteAplastamiento], stepTime: 1, loop: true),
+      EstadoJugador.saltando: SpriteAnimation.spriteList([
+        spriteSaltando,
+      ], stepTime: 0.2),
+      EstadoJugador.cayendo: SpriteAnimation.spriteList([
+        spriteCayendo,
+      ], stepTime: 0.2),
+      EstadoJugador.aterrizando: SpriteAnimation.spriteList([
+        spriteAterrizando,
+      ], stepTime: 0.1),
+      EstadoJugador.agarreParedDerecha: SpriteAnimation.spriteList([
+        spriteAgarreParedDerecha,
+      ], stepTime: 0.2),
+      EstadoJugador.agarreParedIzquierda: SpriteAnimation.spriteList([
+        spriteAgarreParedIzquierda,
+      ], stepTime: 0.2),
+      EstadoJugador.dobleSalto: SpriteAnimation.spriteList([
+        spriteDobleSalto,
+      ], stepTime: 0.15),
+      EstadoJugador.dashDerecha: SpriteAnimation.spriteList([
+        spriteDashDerecha,
+      ], stepTime: 0.1),
+      EstadoJugador.dashIzquierda: SpriteAnimation.spriteList([
+        spriteDashIzquierda,
+      ], stepTime: 0.1),
+      EstadoJugador.muriendo: SpriteAnimation.spriteList(
+        [spriteMuerteFase1, spriteMuerteFase2, spriteMuerteFaseFinal],
+        stepTime: 0.2,
+        loop: false,
+      ),
+      EstadoJugador.victoria: SpriteAnimation.spriteList(
+        [spriteVictoria],
+        stepTime: 0.3,
+        loop: true,
+      ),
+      EstadoJugador.aplastamiento: SpriteAnimation.spriteList(
+        [spriteAplastamiento],
+        stepTime: 1,
+        loop: true,
+      ),
     };
-    
+
     this.spriteAplastamiento = spriteAplastamiento;
     this.spriteAplastamientoFinal = spriteAplastamientoFinal;
   }
@@ -259,6 +366,32 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
     if (_invulnerableTimer > 0) _invulnerableTimer -= dt;
     if (superpoderCooldown > 0) superpoderCooldown -= dt;
 
+    // Escudo timers
+    if (escudoCooldown > 0) escudoCooldown -= dt;
+    if (escudoActivo) {
+      escudoTimer -= dt;
+      if (escudoTimer <= 0) {
+        escudoActivo = false;
+        opacity = 1.0;
+      } else {
+        // Parpadeo visual: alterna opacidad rapidamente
+        opacity = (escudoTimer * 8).floor().isEven ? 0.5 : 1.0;
+      }
+    }
+
+    // Super Salto cooldown
+    if (superSaltoCooldown > 0) superSaltoCooldown -= dt;
+
+    // Tiempo Lento timers
+    if (tiempoLentoCooldown > 0) tiempoLentoCooldown -= dt;
+    if (tiempoLentoActivo) {
+      tiempoLentoTimer -= dt;
+      if (tiempoLentoTimer <= 0) {
+        tiempoLentoActivo = false;
+        game.isSlowTimeActive = false;
+      }
+    }
+
     if (superpoderActivo) {
       superpoderTimer -= dt;
       if (superpoderTimer <= 0) {
@@ -267,24 +400,31 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
       }
       _actualizarSuperpoder(dt);
     } else if (aplastamientoActivo) {
-      velocity.x = 0;
-      velocity.y = 800.0;
-      position.y += velocity.y * dt;
-      if (current != EstadoJugador.aplastamiento) current = EstadoJugador.aplastamiento;
-      _verificarColisionesAplastamiento();
-      
-      final nextPosition = position;
-      final levelRect = LevelBounds.getRect(game.currentLevel);
-      if (nextPosition.y + size.y / 2 > levelRect.bottom) {
-        position.y = levelRect.bottom - size.y / 2;
-        enSuelo = true;
-        velocity.y = 0;
+      _aplastamientoTimer -= dt;
+      // Cancelar aplastamiento tras 1.3s aunque no haya tocado suelo
+      if (_aplastamientoTimer <= 0) {
         aplastamientoActivo = false;
+      } else {
+        velocity.x = 0;
+        velocity.y = 800.0;
+        position.y += velocity.y * dt;
+        if (current != EstadoJugador.aplastamiento)
+          current = EstadoJugador.aplastamiento;
+        _verificarColisionesAplastamiento();
+
+        final nextPosition = position;
+        final levelRect = LevelBounds.getRect(game.currentLevel);
+        if (nextPosition.y + size.y / 2 > levelRect.bottom) {
+          position.y = levelRect.bottom - size.y / 2;
+          enSuelo = true;
+          velocity.y = 0;
+          aplastamientoActivo = false;
+        }
       }
     } else {
       _actualizarMovimiento(dt);
       _actualizarEstado();
-      
+
       if (current == EstadoJugador.cayendo) {
         _continuousFallTimer += dt;
         if (_continuousFallTimer > 1.5) morir();
@@ -294,17 +434,17 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
     }
     _verificarLimites();
 
-    bool isDirectionalState = 
+    bool isDirectionalState =
         current == EstadoJugador.dashDerecha ||
         current == EstadoJugador.dashIzquierda ||
         current == EstadoJugador.agarreParedDerecha ||
         current == EstadoJugador.agarreParedIzquierda;
 
     if (isDirectionalState) {
-        if (scale.x < 0) flipHorizontally();
+      if (scale.x < 0) flipHorizontally();
     } else {
-        if (mirandoDerecha && scale.x < 0) flipHorizontally();
-        if (!mirandoDerecha && scale.x > 0) flipHorizontally();
+      if (mirandoDerecha && scale.x < 0) flipHorizontally();
+      if (!mirandoDerecha && scale.x > 0) flipHorizontally();
     }
   }
 
@@ -331,11 +471,11 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
           final spikePos = c.position.clone();
           c.takeDamage(1);
           if (c.parent == null) {
-             Future.delayed(const Duration(seconds: 5), () {
-                if (game.world.parent != null) {
-                  game.world.add(Spike(position: spikePos));
-                }
-             });
+            Future.delayed(const Duration(seconds: 5), () {
+              if (game.world.parent != null) {
+                game.world.add(Spike(position: spikePos));
+              }
+            });
           }
         }
         // Nota: El daño a enemigos/jefes se maneja en sus propias clases (onCollisionStart)
@@ -344,12 +484,49 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
     }
   }
 
+  // ── Nuevos poderes ────────────────────────────────────────
+
+  void activarEscudo() {
+    if (escudoCooldown <= 0 && !escudoActivo) {
+      escudoActivo = true;
+      escudoTimer = 1.2; // Reducido a 1.2 seg como se solicitó
+      escudoCooldown = 12.0;
+      _invulnerableTimer = 1.2;
+    }
+  }
+
+  void activarSuperSalto() {
+    if (superSaltoCooldown <= 0) {
+      superSaltoCooldown = 8.0;
+      // Multiplicador reducido a 1.8x (antes 2.8x era letal)
+      velocity.y = fuerzaSalto * 1.8;
+      enSuelo = false;
+      saltosRestantes = 0;
+      current = EstadoJugador.dobleSalto;
+      // Invulnerabilidad durante el salto + aterrizaje
+      _invulnerableTimer = 2.5;
+    }
+  }
+
+  void activarTiempoLento() {
+    if (tiempoLentoCooldown <= 0 && !tiempoLentoActivo) {
+      tiempoLentoActivo = true;
+      tiempoLentoTimer = 5.0;
+      tiempoLentoCooldown = 15.0;
+      game.isSlowTimeActive = true;
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────
+
   void activarSuperpoder() {
     if (superpoderCooldown <= 0 && !superpoderActivo && !aplastamientoActivo) {
       superpoderActivo = true;
       superpoderTimer = superpoderDuracion;
       superpoderCooldown = 5.0;
-      current = mirandoDerecha ? EstadoJugador.dashDerecha : EstadoJugador.dashIzquierda;
+      current = mirandoDerecha
+          ? EstadoJugador.dashDerecha
+          : EstadoJugador.dashIzquierda;
       velocity.x = mirandoDerecha ? 600.0 : -600.0;
       velocity.y = 0;
     }
@@ -395,11 +572,11 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
           c.takeDamage(1);
           // If removed (hp <= 0), regenerate after 5s
           if (c.parent == null) {
-             Future.delayed(const Duration(seconds: 5), () {
-                if (game.world.parent != null) {
-                  game.world.add(Spike(position: spikePos));
-                }
-             });
+            Future.delayed(const Duration(seconds: 5), () {
+              if (game.world.parent != null) {
+                game.world.add(Spike(position: spikePos));
+              }
+            });
           }
         }
       }
@@ -420,8 +597,10 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
 
   void _actualizarMovimiento(double dt) {
     velocity.x = 0;
-    final speed = _doubleSpeedActive ? velocidadMovimiento * 2 : velocidadMovimiento;
-    
+    final speed = _doubleSpeedActive
+        ? velocidadMovimiento * 2
+        : velocidadMovimiento;
+
     if (moverIzquierda && !moverDerecha) {
       velocity.x = -speed;
       mirandoDerecha = false;
@@ -442,16 +621,18 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
 
     // LOG de depuración de movimiento (Throttled)
     if (game.elapsedTime % 1.0 < dt) {
-      print('[JUGADOR] Posición: (x: '
-        + position.x.toStringAsFixed(2)
-        + ', y: '
-        + position.y.toStringAsFixed(2)
-        + ')  Vel: (x: '
-        + velocity.x.toStringAsFixed(2)
-        + ', y: '
-        + velocity.y.toStringAsFixed(2)
-        + ')  Estado: '
-        + current.toString());
+      print(
+        '[JUGADOR] Posición: (x: ' +
+            position.x.toStringAsFixed(2) +
+            ', y: ' +
+            position.y.toStringAsFixed(2) +
+            ')  Vel: (x: ' +
+            velocity.x.toStringAsFixed(2) +
+            ', y: ' +
+            velocity.y.toStringAsFixed(2) +
+            ')  Estado: ' +
+            current.toString(),
+      );
     }
 
     // Simular movimiento y colisión con el suelo
@@ -487,7 +668,9 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
         // Use a small threshold to ensure tiny velocities (floating point)
         // don't trigger running animation.
         if (velocity.x.abs() > 10) {
-          current = velocity.x > 0 ? EstadoJugador.corriendoDerecha : EstadoJugador.corriendoIzquierda;
+          current = velocity.x > 0
+              ? EstadoJugador.corriendoDerecha
+              : EstadoJugador.corriendoIzquierda;
         } else {
           current = EstadoJugador.idle;
         }
@@ -503,10 +686,10 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
     position.x = position.x.clamp(levelRect.left, levelRect.right - size.x);
 
     // If the player falls below the playable area (level bottom + small margin), die immediately.
-    final deathThreshold = levelRect.bottom + 100; 
+    final deathThreshold = levelRect.bottom + 100;
     if (position.y > deathThreshold) {
-       morir();
-       return;
+      morir();
+      return;
     }
   }
 
@@ -524,8 +707,8 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
     if (game.lives > 0) {
       Future.delayed(const Duration(milliseconds: 600), reapareceer);
     } else {
-      // Llama a la lógica global de Game Over para mostrar overlay y pausar el engine
-      game.jugadorMurio();
+      // Esperar a que la animación de muerte termine antes de mostrar Game Over
+      Future.delayed(const Duration(milliseconds: 600), game.jugadorMurio);
     }
   }
 
@@ -552,7 +735,7 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
     // Pero como 'Inmune a Bosses' dice '3 golpes de cualquier jefe', podemos usar el contador.
     // Si el daño es alto (ej. bosses hacen daño por contacto), lo mitigamos.
     // O simplemente mitigamos los primeros 3 daños recibidos si el flag está activo.
-    
+
     if (_bossImmunityHits > 0) {
       _bossImmunityHits--;
       // Efecto visual de escudo bloqueando
@@ -569,7 +752,7 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
           ),
         )..anchor = Anchor.center,
       );
-      
+
       // Pequeña invulnerabilidad post-bloqueo
       _invulnerableTimer = 1.0;
       return;
@@ -579,19 +762,14 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
     if (game.lives > 0) {
       game.lives -= damage;
       game.emitHud();
-      
+
       if (game.lives <= 0) {
         morir();
       } else {
-        // Invulnerabilidad temporal y feedback visual
+        // Invulnerabilidad temporal + empuje lateral (sin salto hacia arriba)
         _invulnerableTimer = 1.5;
-        // Opcional: Pequeño empuje o flash
-        velocity.y = -200; // Pequeño salto de dolor
-        if (mirandoDerecha) {
-          velocity.x = -200;
-        } else {
-          velocity.x = 200;
-        }
+        velocity.x = mirandoDerecha ? -150.0 : 150.0;
+        // NO velocity.y: evitar que parezca un salto al recibir daño
       }
     }
   }
@@ -618,7 +796,7 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
           impact.removeFromParent();
         });
       }
-      
+
       // Screen shake or particles could go here
     }
   }
@@ -633,16 +811,16 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
 
   void victoria() {
     if (current == EstadoJugador.victoria) return; // Prevent multiple triggers
-    
+
     // Start celebration sequence
     game.isLevelCompleting = true;
     current = EstadoJugador.victoria;
     velocity = Vector2.zero();
     aplastamientoActivo = false;
-    
+
     // Play victory music once
     AudioService.playMusicOnce('Victoria.mp3');
-    
+
     // Show victory overlay immediately
     game.nivelCompletado();
   }
@@ -654,7 +832,10 @@ class Jugador extends SpriteAnimationGroupComponent<EstadoJugador>
   @override
   void onCollision(Set<Vector2> intersectionPoints, PositionComponent other) {
     super.onCollision(intersectionPoints, other);
-    if (other is Saw && !esInvulnerable && !superpoderActivo && !aplastamientoActivo) {
+    if (other is Saw &&
+        !esInvulnerable &&
+        !superpoderActivo &&
+        !aplastamientoActivo) {
       morir();
     }
   }

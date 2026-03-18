@@ -2,7 +2,6 @@ import 'package:flame/components.dart';
 import '../components/jugador.dart';
 import '../components/platform.dart';
 import '../components/obstacles.dart';
-import 'package:flutter/material.dart';
 import '../components/collectibles.dart';
 import '../components/enemies.dart';
 import '../utils/parallax_helper.dart';
@@ -152,6 +151,7 @@ class RuinsLevel1 extends World {
     add(Platform(position: Vector2(3200, 250), size: Vector2(120, 32), type: PlatformType.ruinas));
     add(Platform(position: Vector2(2900, 150), size: Vector2(200, 32), type: PlatformType.ruinas));
 
+    add(StoryNote(position: Vector2(2950, 100), levelIndex: 8));
     add(Goal(position: Vector2(3000, 100)));
 
     add(Wall(position: Vector2(-32, 0), height: 3100));

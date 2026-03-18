@@ -1,4 +1,4 @@
-// Archivo legado corrupto reemplazado por `pantalla_juego_nueva.dart`.
+﻿// Archivo legado corrupto reemplazado por `screen_game_new.dart`.
 // Todo el contenido previo se comenta para evitar errores de compilación.
 /*
                     Container(

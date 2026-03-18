@@ -1,4 +1,4 @@
-import 'package:flame/game.dart';
+﻿import 'package:flame/game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +8,7 @@ import 'worlds/world_bounds.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'components/jugador.dart';
 import 'components/obstacles.dart';
-import 'services/servicio_supabase.dart';
+import 'services/service_supabase.dart';
 import 'services/audio_service.dart';
 
 /// Main game class for Squishy Dash
@@ -75,7 +75,7 @@ class SquishyDashGame extends FlameGame
       }
     });
 
-    // Minimap se moverá al HUD de Flutter (pantalla_juego_nueva.dart)
+    // Minimap se moverá al HUD de Flutter (screen_game_new.dart)
     emitHud(force: true);
 
     String? cinematicPath;
@@ -345,6 +345,9 @@ class SquishyDashGame extends FlameGame
   int maxBossHealth = 5;
   bool showBossHealth = false;
 
+  // Slow Time flag (set by player power)
+  bool isSlowTimeActive = false;
+
   // Cinematic state
   bool isCinematicPlaying = false;
 
@@ -359,6 +362,11 @@ class SquishyDashGame extends FlameGame
       bandageGirl: bandageGirlRescued,
       score: score,
       superpoderCooldown: jugador?.superpoderCooldown ?? 0.0,
+      escudoCooldown: jugador?.escudoCooldown ?? 0.0,
+      escudoActivo: jugador?.escudoActivo ?? false,
+      superSaltoCooldown: jugador?.superSaltoCooldown ?? 0.0,
+      tiempoLentoCooldown: jugador?.tiempoLentoCooldown ?? 0.0,
+      tiempoLentoActivo: jugador?.tiempoLentoActivo ?? false,
       bossHealth: bossHealth,
       maxBossHealth: maxBossHealth,
       showBossHealth: showBossHealth,
@@ -380,6 +388,11 @@ class HUDState {
   final bool bandageGirl;
   final int score;
   final double superpoderCooldown;
+  final double escudoCooldown;
+  final bool escudoActivo;
+  final double superSaltoCooldown;
+  final double tiempoLentoCooldown;
+  final bool tiempoLentoActivo;
   final int bossHealth;
   final int maxBossHealth;
   final bool showBossHealth;
@@ -394,6 +407,11 @@ class HUDState {
     required this.bandageGirl,
     required this.score,
     required this.superpoderCooldown,
+    this.escudoCooldown = 0.0,
+    this.escudoActivo = false,
+    this.superSaltoCooldown = 0.0,
+    this.tiempoLentoCooldown = 0.0,
+    this.tiempoLentoActivo = false,
     this.bossHealth = 0,
     this.maxBossHealth = 5,
     this.showBossHealth = false,
@@ -410,6 +428,11 @@ class HUDState {
       bandageGirl == other.bandageGirl &&
       score == other.score &&
       (superpoderCooldown - other.superpoderCooldown).abs() < 0.001 &&
+      (escudoCooldown - other.escudoCooldown).abs() < 0.001 &&
+      escudoActivo == other.escudoActivo &&
+      (superSaltoCooldown - other.superSaltoCooldown).abs() < 0.001 &&
+      (tiempoLentoCooldown - other.tiempoLentoCooldown).abs() < 0.001 &&
+      tiempoLentoActivo == other.tiempoLentoActivo &&
       bossHealth == other.bossHealth &&
       maxBossHealth == other.maxBossHealth &&
       showBossHealth == other.showBossHealth &&
@@ -424,6 +447,11 @@ class HUDState {
     bandageGirl,
     score,
     superpoderCooldown.floor(),
+    escudoCooldown.floor(),
+    escudoActivo,
+    superSaltoCooldown.floor(),
+    tiempoLentoCooldown.floor(),
+    tiempoLentoActivo,
     bossHealth,
     maxBossHealth,
     showBossHealth,

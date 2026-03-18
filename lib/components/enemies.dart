@@ -39,6 +39,7 @@ class ForestGuardian extends SpriteAnimationComponent
   // Boss Stats
   int hp = 15;
   double _invulnerabilityTimer = 0;
+  bool _attackDamageDealt = false;
 
   @override
   Future<void> onLoad() async {
@@ -59,7 +60,7 @@ class ForestGuardian extends SpriteAnimationComponent
       );
       try {
         _jumpAnim = await GifHelper.loadGif(
-          'Boss/GuardianDelBosque/Guardian_del_blosque_saltar.gif',
+          'Boss/GuardianDelBosque/Guardian_del_blosque_saltando.gif',
         );
       } catch (e) {
         print('Jump anim not found, using walk');
@@ -73,7 +74,9 @@ class ForestGuardian extends SpriteAnimationComponent
       _attackAnim = _walkRightAnim;
       _jumpAnim = _walkRightAnim;
     }
+    size = Vector2(90, 90);
     animation = _walkRightAnim;
+    add(RectangleHitbox(size: size * 0.6, position: size * 0.2));
 
     // Initialize HUD for boss
     game.bossHealth = hp;
@@ -97,52 +100,41 @@ class ForestGuardian extends SpriteAnimationComponent
     _stateTimer -= dt;
     final player = game.world.children.whereType<Jugador>().firstOrNull;
 
+    // Salir del estado de ataque cuando el timer expira
+    if (_state == EnemyState.attacking && _stateTimer <= 0) {
+      _enterState(EnemyState.walking);
+    }
+
     // Follow AI
-    if (player != null) {
+    if (player != null && player.current != EstadoJugador.muriendo) {
       final dist = position.distanceTo(player.position);
+      final horizontalDist = (player.position.x - position.x).abs();
 
-      // Always follow if player is alive
-      if (player.current != EstadoJugador.muriendo) {
-        // Difficulty Scaling
-        double speedMultiplier = 1.0;
-        if (hp <= 5) {
-          speedMultiplier =
-              1.50; // +50% speed (User said "increase to 0.50" -> assuming +50%)
-        } else if (hp <= 10) {
-          speedMultiplier = 1.25; // +25% speed
-        }
+      // Difficulty Scaling
+      double currentSpeed = speed * (1.25 + (hp <= 5 ? 0.50 : (hp <= 10 ? 0.25 : 0.0)));
+      final slowMult = (game as SquishyDashGame).isSlowTimeActive ? 0.3 : 1.0;
+      final chaseSpeed = currentSpeed * slowMult;
 
-        // Base chase speed is usually higher than patrol, let's say 1.25 base.
-        // If we follow user exactly: "quites 5 (hp=10) -> aumenta 0.25", "quites 10 (hp=5) -> aumenta 0.50"
-        // Let's assume these are ADDITIVE to a base multiplier of 1.0 or 1.25.
-        // Current code was `speed * 1.25`.
-        // Let's make it:
-        // HP > 10: 1.25
-        // HP <= 10: 1.50 (+0.25)
-        // HP <= 5: 1.75 (+0.50)
-
-        final chaseSpeed =
-            speed * (1.25 + (hp <= 5 ? 0.50 : (hp <= 10 ? 0.25 : 0.0)));
-
-        // Horizontal Movement
-        if (player.position.x < position.x) {
-          // Move Left
-          position.x -= chaseSpeed * dt;
-          if (_direction != -1) {
-            _direction = -1;
-            if (_state != EnemyState.attacking) _updateAnimation();
-          }
-        } else {
-          // Move Right
-          position.x += chaseSpeed * dt;
-          if (_direction != 1) {
-            _direction = 1;
-            if (_state != EnemyState.attacking) _updateAnimation();
+      // Only follow if player is within 450 pixels
+      if (horizontalDist < 450) {
+        // Horizontal Movement with deadzone
+        if (horizontalDist > 30) {
+          if (player.position.x < position.x) {
+            position.x -= chaseSpeed * dt;
+            if (_direction != -1) {
+              _direction = -1;
+              _updateAnimation();
+            }
+          } else {
+            position.x += chaseSpeed * dt;
+            if (_direction != 1) {
+              _direction = 1;
+              _updateAnimation();
+            }
           }
         }
 
         // Vertical Movement (Jumping/Chasing in air)
-        // If player is significantly above (jumping), chase up
         if (player.position.y < position.y - 50) {
           position.y -= chaseSpeed * 1.5 * dt; // Jump up
           if (_state != EnemyState.jumping && _state != EnemyState.attacking) {
@@ -158,17 +150,19 @@ class ForestGuardian extends SpriteAnimationComponent
             }
           }
         }
+      } else if (position.y < _startPosition.y) {
+        // Return to ground if too far
+         position.y += chaseSpeed * 1.5 * dt;
+         if (position.y >= _startPosition.y) position.y = _startPosition.y;
+      }
 
-        // Attack if close
-        if (dist < 80 && _state != EnemyState.attacking) {
-          _enterState(EnemyState.attacking);
-        } else if (_state != EnemyState.attacking &&
-            _state != EnemyState.jumping) {
-          // Ensure walking animation is playing if moving and not doing anything else
-          if (_state != EnemyState.walking) {
-            _enterState(EnemyState.walking);
-          }
-        }
+      // Iniciar animación de ataque si está cerca
+      if (dist < 80 && _state != EnemyState.attacking) {
+        _enterState(EnemyState.attacking);
+      } else if (_state != EnemyState.attacking &&
+          _state != EnemyState.jumping &&
+          _state != EnemyState.walking) {
+        _enterState(EnemyState.walking);
       }
     }
   }
@@ -200,6 +194,7 @@ class ForestGuardian extends SpriteAnimationComponent
       case EnemyState.attacking:
         animation = _attackAnim;
         _stateTimer = 1.0;
+        _attackDamageDealt = false;
         break;
       default:
         break;
@@ -248,9 +243,8 @@ class ForestGuardian extends SpriteAnimationComponent
           }
         }
       } else if (!other.esInvulnerable) {
-        // Double damage to player if Boss HP <= 5
-        int damageToPlayer = (hp <= 5) ? 2 : 1;
-        other.recibirDano(damageToPlayer);
+        // Contacto directo con el jefe: muerte instantánea
+        other.morir();
       }
     }
   }
@@ -281,6 +275,7 @@ class MegaPistonBot extends SpriteAnimationComponent
   int hp = 20;
   double _invulnerabilityTimer = 0;
   double _stateTimer = 0;
+  bool _attackDamageDealt = false;
 
   // Physics
   double verticalVelocity = 0;
@@ -293,44 +288,18 @@ class MegaPistonBot extends SpriteAnimationComponent
     await super.onLoad();
     anchor = Anchor.center;
     _startPosition = position.clone();
+    
+    // Size and Hitbox consistent with Level 4 Boss
+    size = Vector2(90, 90);
     add(RectangleHitbox(size: size * 0.6, position: size * 0.2));
 
     try {
-      // Load Sprites
-      final spritePoseBase = await game.loadSprite(
-        'Boss/Megapistobot/Megapiston_Pose_Base.png',
-      );
-      final spriteRun = await game.loadSprite(
-        'Boss/Megapistobot/Megapiston_correr_derecha.png',
-      );
-      final spriteJump = await game.loadSprite(
-        'Boss/Megapistobot/Megapiston_Saltando.png',
-      );
-      final spriteAttack1 = await game.loadSprite(
-        'Boss/Megapistobot/Megapiston_atacando_fase1.png',
-      );
-      final spriteAttack2 = await game.loadSprite(
-        'Boss/Megapistobot/Megapiston_atacando_fase2.png',
-      );
-      final spriteAttackFinal = await game.loadSprite(
-        'Boss/Megapistobot/Megapiston_atacando_fase_final.png',
-      );
-
-      // Create Animations
-      _walkAnim = SpriteAnimation.spriteList([
-        spritePoseBase,
-        spriteRun,
-      ], stepTime: 0.15);
-      _jumpAnim = SpriteAnimation.spriteList([spriteJump], stepTime: 1);
-      _attackPhase1Anim = SpriteAnimation.spriteList([
-        spriteAttack1,
-      ], stepTime: 1);
-      _attackPhase2Anim = SpriteAnimation.spriteList([
-        spriteAttack2,
-      ], stepTime: 1);
-      _attackFinalAnim = SpriteAnimation.spriteList([
-        spriteAttackFinal,
-      ], stepTime: 1);
+      // Load Static PNGs / Sprites
+      _walkAnim = SpriteAnimation.spriteList([await game.loadSprite('Boss/Megapistobot/Megapiston_correr_derecha.png')], stepTime: 1);
+      _jumpAnim = SpriteAnimation.spriteList([await game.loadSprite('Boss/Megapistobot/Megapiston_Saltando.png')], stepTime: 1);
+      _attackPhase1Anim = SpriteAnimation.spriteList([await game.loadSprite('Boss/Megapistobot/Megapiston_atacando_fase1.png')], stepTime: 1);
+      _attackPhase2Anim = SpriteAnimation.spriteList([await game.loadSprite('Boss/Megapistobot/Megapiston_atacando_fase2.png')], stepTime: 1);
+      _attackFinalAnim = SpriteAnimation.spriteList([await game.loadSprite('Boss/Megapistobot/Megapiston_atacando_fase_final.png')], stepTime: 1);
     } catch (e) {
       print('Error loading MegaPistonBot Sprites: $e');
       final sprite = await game.loadSprite('Componentes/sierra.png');
@@ -378,6 +347,7 @@ class MegaPistonBot extends SpriteAnimationComponent
     // Follow AI
     if (player != null && player.current != EstadoJugador.muriendo) {
       final dist = position.distanceTo(player.position);
+      final horizontalDist = (player.position.x - position.x).abs();
 
       // Difficulty Scaling
       double currentSpeed = speed;
@@ -386,27 +356,31 @@ class MegaPistonBot extends SpriteAnimationComponent
       else if (hp <= 10)
         currentSpeed *= 1.25;
 
-      // Horizontal Movement
-      if (player.position.x < position.x) {
-        position.x -= currentSpeed * dt;
-        if (_direction == 1) {
-          _direction = -1;
-          flipHorizontallyAroundCenter();
+      // Only follow if player is within 450 pixels
+      if (horizontalDist < 450) {
+         // Horizontal Movement with deadzone
+        if (_state != EnemyState.attacking && horizontalDist > 30) {
+          if (player.position.x < position.x) {
+            position.x -= currentSpeed * dt;
+            if (_direction == 1) {
+              _direction = -1;
+              flipHorizontallyAroundCenter();
+            }
+          } else {
+            position.x += currentSpeed * dt;
+            if (_direction == -1) {
+              _direction = 1;
+              flipHorizontallyAroundCenter();
+            }
+          }
         }
-      } else {
-        position.x += currentSpeed * dt;
-        if (_direction == -1) {
-          _direction = 1;
-          flipHorizontallyAroundCenter();
-        }
-      }
 
-      // Jump Logic (Physics based)
-      // Jump if player is above and we are on ground
-      if (player.position.y < position.y - 100 &&
-          position.y >= _startPosition.y) {
-        verticalVelocity = jumpForce;
-        _enterState(EnemyState.jumping);
+        // Jump Logic (Physics based)
+        if (player.position.y < position.y - 120 &&
+            position.y >= _startPosition.y && horizontalDist < 200) {
+          verticalVelocity = jumpForce;
+          _enterState(EnemyState.jumping);
+        }
       }
 
       // Attack Logic
@@ -414,10 +388,17 @@ class MegaPistonBot extends SpriteAnimationComponent
         _enterState(EnemyState.attacking);
       } else if (_state == EnemyState.attacking && _stateTimer <= 0) {
         _enterState(EnemyState.walking);
-      } else if (_state != EnemyState.attacking &&
-          _state != EnemyState.jumping &&
-          _state != EnemyState.walking) {
-        _enterState(EnemyState.walking);
+      }
+
+      // Deal damage mid-attack
+      if (_state == EnemyState.attacking &&
+          _stateTimer <= 0.4 &&
+          !_attackDamageDealt &&
+          dist < 100) {
+        _attackDamageDealt = true;
+        if (!player.esInvulnerable) {
+          player.morir();
+        }
       }
     }
   }
@@ -440,6 +421,7 @@ class MegaPistonBot extends SpriteAnimationComponent
           animation = _attackPhase1Anim;
         }
         _stateTimer = 0.8;
+        _attackDamageDealt = false;
         break;
       default:
         break;
@@ -488,8 +470,8 @@ class MegaPistonBot extends SpriteAnimationComponent
           }
         }
       } else if (!other.esInvulnerable) {
-        int damage = (hp <= 5) ? 2 : 1;
-        other.recibirDano(damage);
+        // Contacto directo con el jefe: muerte instantánea
+        other.morir();
       }
     }
   }
@@ -520,6 +502,7 @@ class GolemGuardian extends SpriteAnimationComponent
   double _stateTimer = 0;
   int hp = 20;
   double _invulnerabilityTimer = 0;
+  bool _attackDamageDealt = false;
 
   // Physics
   double verticalVelocity = 0;
@@ -531,44 +514,18 @@ class GolemGuardian extends SpriteAnimationComponent
     await super.onLoad();
     anchor = Anchor.center;
     _startPosition = position.clone();
+    
+    // Size and Hitbox consistent with Level 4 Boss
+    size = Vector2(90, 90);
     add(RectangleHitbox(size: size * 0.6, position: size * 0.2));
 
     try {
-      // Load Sprites
-      final spritePoseBase = await game.loadSprite(
-        'Boss/GolemGuardian/GolemGuardian_Pose_Base.png',
-      );
-      final spriteRun = await game.loadSprite(
-        'Boss/GolemGuardian/GolemGuardian_correr_derecha.png',
-      );
-      final spriteJump = await game.loadSprite(
-        'Boss/GolemGuardian/GolemGuardian_Saltando.png',
-      );
-      final spriteAttack1 = await game.loadSprite(
-        'Boss/GolemGuardian/GolemGuardian_atacando_fase1.png',
-      );
-      final spriteAttack2 = await game.loadSprite(
-        'Boss/GolemGuardian/GolemGuardian_atacando_fase2.png',
-      );
-      final spriteAttackFinal = await game.loadSprite(
-        'Boss/GolemGuardian/GolemGuardian_atacando_fase_final.png',
-      );
-
-      // Create Animations
-      _walkAnim = SpriteAnimation.spriteList([
-        spritePoseBase,
-        spriteRun,
-      ], stepTime: 0.15);
-      _jumpAnim = SpriteAnimation.spriteList([spriteJump], stepTime: 1);
-      _attackPhase1Anim = SpriteAnimation.spriteList([
-        spriteAttack1,
-      ], stepTime: 1);
-      _attackPhase2Anim = SpriteAnimation.spriteList([
-        spriteAttack2,
-      ], stepTime: 1);
-      _attackFinalAnim = SpriteAnimation.spriteList([
-        spriteAttackFinal,
-      ], stepTime: 1);
+      // Load Animated PNGs / Sprites
+      _walkAnim = SpriteAnimation.spriteList([await game.loadSprite('Boss/GolemGuardian/GolemGuardian_correr_derecha.png')], stepTime: 1);
+      _jumpAnim = SpriteAnimation.spriteList([await game.loadSprite('Boss/GolemGuardian/GolemGuardian_Saltando.png')], stepTime: 1);
+      _attackPhase1Anim = SpriteAnimation.spriteList([await game.loadSprite('Boss/GolemGuardian/GolemGuardian_atacando_fase1.png')], stepTime: 1);
+      _attackPhase2Anim = SpriteAnimation.spriteList([await game.loadSprite('Boss/GolemGuardian/GolemGuardian_atacando_fase2.png')], stepTime: 1);
+      _attackFinalAnim = SpriteAnimation.spriteList([await game.loadSprite('Boss/GolemGuardian/GolemGuardian_atacando_fase_final.png')], stepTime: 1);
     } catch (e) {
       print('Error loading GolemGuardian Sprites: $e');
       final sprite = await game.loadSprite('Componentes/sierra.png');
@@ -616,6 +573,7 @@ class GolemGuardian extends SpriteAnimationComponent
     // Follow AI
     if (player != null && player.current != EstadoJugador.muriendo) {
       final dist = position.distanceTo(player.position);
+      final horizontalDist = (player.position.x - position.x).abs();
 
       // Difficulty Scaling
       double currentSpeed = speed;
@@ -624,38 +582,49 @@ class GolemGuardian extends SpriteAnimationComponent
       else if (hp <= 10)
         currentSpeed *= 1.25;
 
-      // Horizontal Movement
-      if (player.position.x < position.x) {
-        position.x -= currentSpeed * dt;
-        if (_direction == 1) {
-          _direction = -1;
-          flipHorizontallyAroundCenter();
+      // Only follow if player is within 450 pixels
+      if (horizontalDist < 450) {
+        // Horizontal Movement with deadzone
+        if (_state != EnemyState.attacking && horizontalDist > 30) {
+          if (player.position.x < position.x) {
+            position.x -= currentSpeed * dt;
+            if (_direction == 1) {
+              _direction = -1;
+              flipHorizontallyAroundCenter();
+            }
+          } else {
+            position.x += currentSpeed * dt;
+            if (_direction == -1) {
+              _direction = 1;
+              flipHorizontallyAroundCenter();
+            }
+          }
         }
-      } else {
-        position.x += currentSpeed * dt;
-        if (_direction == -1) {
-          _direction = 1;
-          flipHorizontallyAroundCenter();
-        }
-      }
 
-      // Jump Logic (Physics based)
-      // Jump if player is above and we are on ground
-      if (player.position.y < position.y - 100 &&
-          position.y >= _startPosition.y) {
-        verticalVelocity = jumpForce;
-        _enterState(EnemyState.jumping);
+        // Jump Logic (Physics based)
+        if (player.position.y < position.y - 120 &&
+            position.y >= _startPosition.y && horizontalDist < 200) {
+          verticalVelocity = jumpForce;
+          _enterState(EnemyState.jumping);
+        }
       }
 
       // Attack Logic
-      if (dist < 60 && _state != EnemyState.attacking) {
+      if (dist < 80 && _state != EnemyState.attacking) {
         _enterState(EnemyState.attacking);
       } else if (_state == EnemyState.attacking && _stateTimer <= 0) {
         _enterState(EnemyState.walking);
-      } else if (_state != EnemyState.attacking &&
-          _state != EnemyState.jumping &&
-          _state != EnemyState.walking) {
-        _enterState(EnemyState.walking);
+      }
+
+      // Deal damage mid-attack
+      if (_state == EnemyState.attacking &&
+          _stateTimer <= 0.4 &&
+          !_attackDamageDealt &&
+          dist < 100) {
+        _attackDamageDealt = true;
+        if (!player.esInvulnerable) {
+          player.morir();
+        }
       }
     }
   }
@@ -678,6 +647,7 @@ class GolemGuardian extends SpriteAnimationComponent
           animation = _attackPhase1Anim;
         }
         _stateTimer = 0.8;
+        _attackDamageDealt = false;
         break;
       default:
         break;
@@ -726,8 +696,8 @@ class GolemGuardian extends SpriteAnimationComponent
           }
         }
       } else if (!other.esInvulnerable) {
-        int damage = (hp <= 5) ? 2 : 1;
-        other.recibirDano(damage);
+        // Contacto directo con el jefe: muerte instantánea
+        other.morir();
       }
     }
   }
@@ -753,6 +723,7 @@ class DrAngulus extends SpriteAnimationComponent
   double _stateTimer = 0;
   int hp = 13;
   double _invulnerabilityTimer = 0;
+  bool _attackDamageDealt = false;
 
   // Physics
   double verticalVelocity = 0;
@@ -764,7 +735,10 @@ class DrAngulus extends SpriteAnimationComponent
     await super.onLoad();
     anchor = Anchor.center;
     _startPosition = position.clone();
-    add(RectangleHitbox(size: size * 0.5, position: size * 0.25));
+    
+    // Size and Hitbox consistent with Level 4 Boss
+    size = Vector2(90, 90);
+    add(RectangleHitbox(size: size * 0.6, position: size * 0.2));
 
     try {
       _walkRightAnim = await GifHelper.loadGif(
@@ -833,6 +807,7 @@ class DrAngulus extends SpriteAnimationComponent
     // Follow AI
     if (player != null && player.current != EstadoJugador.muriendo) {
       final dist = position.distanceTo(player.position);
+      final horizontalDist = (player.position.x - position.x).abs();
 
       // Difficulty Scaling (faster as HP decreases)
       double currentSpeed = 100.0;
@@ -841,26 +816,31 @@ class DrAngulus extends SpriteAnimationComponent
       else if (hp <= 8)
         currentSpeed *= 1.25;
 
-      // Horizontal Movement
-      if (player.position.x < position.x) {
-        position.x -= currentSpeed * dt;
-        if (_direction == 1) {
-          _direction = -1;
-          _updateAnimation();
+      // Only follow if player is within 450 pixels
+      if (horizontalDist < 450) {
+        // Horizontal Movement with deadzone
+        if (_state != EnemyState.attacking && horizontalDist > 30) {
+          if (player.position.x < position.x) {
+            position.x -= currentSpeed * dt;
+            if (_direction == 1) {
+              _direction = -1;
+              _updateAnimation();
+            }
+          } else {
+            position.x += currentSpeed * dt;
+            if (_direction == -1) {
+              _direction = 1;
+              _updateAnimation();
+            }
+          }
         }
-      } else {
-        position.x += currentSpeed * dt;
-        if (_direction == -1) {
-          _direction = 1;
-          _updateAnimation();
-        }
-      }
 
-      // Jump Logic (Physics based)
-      if (player.position.y < position.y - 100 &&
-          position.y >= _startPosition.y) {
-        verticalVelocity = jumpForce;
-        _enterState(EnemyState.jumping);
+        // Jump Logic (Physics based)
+        if (player.position.y < position.y - 120 &&
+            position.y >= _startPosition.y && horizontalDist < 200) {
+          verticalVelocity = jumpForce;
+          _enterState(EnemyState.jumping);
+        }
       }
 
       // Attack Logic
@@ -868,10 +848,17 @@ class DrAngulus extends SpriteAnimationComponent
         _enterState(EnemyState.attacking);
       } else if (_state == EnemyState.attacking && _stateTimer <= 0) {
         _enterState(EnemyState.walking);
-      } else if (_state != EnemyState.attacking &&
-          _state != EnemyState.jumping &&
-          _state != EnemyState.walking) {
-        _enterState(EnemyState.walking);
+      }
+
+      // Deal damage mid-attack
+      if (_state == EnemyState.attacking &&
+          _stateTimer <= 0.4 &&
+          !_attackDamageDealt &&
+          dist < 100) {
+        _attackDamageDealt = true;
+        if (!player.esInvulnerable) {
+          player.morir();
+        }
       }
     }
   }
@@ -909,6 +896,7 @@ class DrAngulus extends SpriteAnimationComponent
           animation = _attackPhase1Anim;
         }
         _stateTimer = 0.8;
+        _attackDamageDealt = false;
         break;
       default:
         break;
@@ -951,9 +939,8 @@ class DrAngulus extends SpriteAnimationComponent
           }
         }
       } else if (!other.esInvulnerable) {
-        // Damage scales with HP
-        int damage = (hp <= 4) ? 2 : 1;
-        other.recibirDano(damage);
+        // Contacto directo con el jefe: muerte instantánea
+        other.morir();
       }
     }
   }

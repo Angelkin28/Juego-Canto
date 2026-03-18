@@ -1,29 +1,27 @@
-import 'package:flutter/material.dart';
-import 'pantalla_juego_nueva.dart';
-import 'pantalla_historia.dart';
-import '../services/servicio_supabase.dart';
+﻿import 'package:flutter/material.dart';
+import 'screen_game_new.dart';
+import '../services/service_supabase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pantalla de selección de niveles
-class PantallaSeleccionNiveles extends StatefulWidget {
-  const PantallaSeleccionNiveles({super.key});
+class ScreenLevelSelect extends StatefulWidget {
+  const ScreenLevelSelect({super.key});
 
   @override
-  State<PantallaSeleccionNiveles> createState() =>
-      _EstadoPantallaSeleccionNiveles();
+  State<ScreenLevelSelect> createState() => _EstadoScreenLevelSelect();
 }
 
-class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
+class _EstadoScreenLevelSelect extends State<ScreenLevelSelect> {
   final List<Map<String, dynamic>> _niveles = [
     {'numero': 1, 'nombre': 'Tutorial', 'desbloqueado': true},
     {'numero': 2, 'nombre': 'Bosque Encantado', 'desbloqueado': false},
-    {'numero': 3, 'nombre': 'Montañas Heladas', 'desbloqueado': false},
+    {'numero': 3, 'nombre': 'Montanas Heladas', 'desbloqueado': false},
     {'numero': 4, 'nombre': 'Desierto Ardiente', 'desbloqueado': false},
     {'numero': 5, 'nombre': 'Cueva Oscura', 'desbloqueado': false},
     {'numero': 6, 'nombre': 'Ciudad Futurista', 'desbloqueado': false},
-    {'numero': 7, 'nombre': 'Volcán Activo', 'desbloqueado': false},
-    {'numero': 8, 'nombre': 'Templo Antiguo', 'desbloqueado': false},
-    {'numero': 9, 'nombre': 'Castillo del Rey', 'desbloqueado': false},
+    {'numero': 7, 'nombre': 'Volcan Activo', 'desbloqueado': false},
+    {'numero': 8, 'nombre': 'Templo Ancestral', 'desbloqueado': false},
+    {'numero': 9, 'nombre': "Castillo del Rey", 'desbloqueado': false},
     {'numero': 10, 'nombre': 'Jefe Final', 'desbloqueado': false},
   ];
 
@@ -40,7 +38,7 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
     try {
       final sup = SupabaseService();
       final userId = sup.userId;
-      
+
       // 1. Obtener niveles completados desde 'leaderboard' (si hay usuario)
       if (userId != null) {
         final completedLevels = await sup.getUserCompletedLevels(userId);
@@ -48,7 +46,7 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
             .map((s) => int.tryParse(s) ?? 0)
             .where((i) => i > 0)
             .toList();
-            
+
         for (final n in completedInts) {
           if (n - 1 >= 0 && n - 1 < _niveles.length) {
             _niveles[n - 1]['desbloqueado'] = true;
@@ -64,15 +62,15 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
               .from('user_progress')
               .select('level_id')
               .eq('user_id', userId);
-          
+
           for (final row in response) {
             final lid = row['level_id'];
             int levelNum = 0;
             if (lid is int) levelNum = lid;
             if (lid is String) levelNum = int.tryParse(lid) ?? 0;
-            
+
             if (levelNum > 0 && levelNum - 1 < _niveles.length) {
-               _niveles[levelNum - 1]['desbloqueado'] = true;
+              _niveles[levelNum - 1]['desbloqueado'] = true;
             }
           }
         } catch (e) {
@@ -95,7 +93,7 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
       //   nivel['desbloqueado'] = true;
       // }
 
-      // 4. Verificar Power-Up "Desbloquear Niveles"
+      /* El power-up de desbloqueo global ha sido deshabilitado a petición del usuario
       final prefs = await SharedPreferences.getInstance();
       final unlockAll = prefs.getBool('effect_unlock_levels') ?? false;
       if (unlockAll) {
@@ -103,6 +101,7 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
           nivel['desbloqueado'] = true;
         }
       }
+      */
 
       if (mounted) {
         setState(() {});
@@ -116,7 +115,7 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
     if (!_niveles[numeroNivel - 1]['desbloqueado']) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Debes completar el nivel ${numeroNivel - 1} primero'),
+          content: Text('Completa el nivel ${numeroNivel - 1} primero'),
           backgroundColor: Colors.red,
         ),
       );
@@ -126,7 +125,7 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => PantallaJuegoNueva(nivelInicial: numeroNivel),
+        builder: (_) => ScreenGameNew(nivelInicial: numeroNivel),
       ),
     );
   }
@@ -167,7 +166,7 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
                     ),
                     const Expanded(
                       child: Text(
-                        'SELECCIONA NIVEL',
+                        'SELECCIONAR NIVEL',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Color(0xFFFFD700),
@@ -176,28 +175,9 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
                         ),
                       ),
                     ),
-                    IconButton(
-                      onPressed: () async {
-                        await SupabaseService().resetLocalProgress();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Progreso local reiniciado')),
-                          );
-                          // Recargar pantalla
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(builder: (_) => const PantallaSeleccionNiveles()),
-                          );
-                        }
-                      },
-                      icon: const Icon(
-                        Icons.delete_forever,
-                        color: Colors.redAccent,
-                        size: 28,
-                      ),
-                      tooltip: 'Reiniciar Progreso Local',
-                    ),
-                    const SizedBox(width: 16), // Adjusted spacing
+                    const SizedBox(
+                      width: 56,
+                    ), // Espacio para balancear el botón de atrás
                   ],
                 ),
               ),
@@ -222,8 +202,8 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
                       child: Container(
                         decoration: BoxDecoration(
                           // Usamos colores sólidos para evitar artefactos de renderizado (glitch visual)
-                          color: desbloqueado 
-                              ? const Color(0xFFFFD700) 
+                          color: desbloqueado
+                              ? const Color(0xFFFFD700)
                               : const Color(0xFF424242),
                           borderRadius: BorderRadius.circular(15),
                           border: Border.all(
@@ -253,7 +233,7 @@ class _EstadoPantallaSeleccionNiveles extends State<PantallaSeleccionNiveles> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    'NIVEL ${nivel['numero']}',
+                                    'LEVEL ${nivel['numero']}',
                                     style: TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.bold,

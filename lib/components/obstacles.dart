@@ -7,7 +7,8 @@ import 'jugador.dart';
 import '../squishy_dash_game.dart';
 
 /// Deadly obstacle - Saw blade
-class Saw extends SpriteAnimationComponent with CollisionCallbacks, HasGameReference<SquishyDashGame> {
+class Saw extends SpriteAnimationComponent
+    with CollisionCallbacks, HasGameReference<SquishyDashGame> {
   Saw({required Vector2 position, this.movePattern, this.speed = 100})
     : super(position: position, size: Vector2.all(32)); // Size 32x32
 
@@ -16,7 +17,8 @@ class Saw extends SpriteAnimationComponent with CollisionCallbacks, HasGameRefer
 
   Vector2 _startPosition = Vector2.zero();
   double _elapsedTime = 0;
-  double _followDisableTimer = 0; // tiempo tras matar al jugador durante el cual no sigue
+  double _followDisableTimer =
+      0; // tiempo tras matar al jugador durante el cual no sigue
 
   void resetAfterKill() {
     position = _startPosition.clone();
@@ -31,14 +33,20 @@ class Saw extends SpriteAnimationComponent with CollisionCallbacks, HasGameRefer
     _startPosition = position.clone();
 
     // Hitbox slightly smaller
-    add(CircleHitbox(radius: size.x * 0.4, position: size * 0.1, anchor: Anchor.topLeft));
+    add(
+      CircleHitbox(
+        radius: size.x * 0.4,
+        position: size * 0.1,
+        anchor: Anchor.topLeft,
+      ),
+    );
 
     // Load saw sprite based on type
     // All saws use 'sierra.png' and have a decent size
     const String spriteName = 'Componentes/sierra.png';
     // Ensure size is set (though constructor sets it, good to be explicit if logic changed)
     size = Vector2.all(32);
-    
+
     final sprite = await game.loadSprite(spriteName);
     animation = SpriteAnimation.spriteList([sprite], stepTime: 0.1);
   }
@@ -53,21 +61,21 @@ class Saw extends SpriteAnimationComponent with CollisionCallbacks, HasGameRefer
       _followDisableTimer -= dt;
     }
 
-    // Apply movement pattern if exists
+    final slowMult = game.isSlowTimeActive ? 0.3 : 1.0;
     if (movePattern != null) {
       switch (movePattern!) {
         case MovePattern.horizontal:
           position.x =
               _startPosition.x +
-              speed * 2 * dt * (_elapsedTime % 2 < 1 ? 1 : -1);
+              speed * 2 * dt * slowMult * (_elapsedTime % 2 < 1 ? 1 : -1);
           break;
         case MovePattern.vertical:
           position.y =
               _startPosition.y +
-              speed * 2 * dt * (_elapsedTime % 2 < 1 ? 1 : -1);
+              speed * 2 * dt * slowMult * (_elapsedTime % 2 < 1 ? 1 : -1);
           break;
         case MovePattern.circular:
-          final angle = _elapsedTime * speed / 50;
+          final angle = _elapsedTime * speed * slowMult / 50;
           position.x = _startPosition.x + 50 * math.cos(angle);
           position.y = _startPosition.y + 50 * math.sin(angle);
           break;
@@ -79,7 +87,7 @@ class Saw extends SpriteAnimationComponent with CollisionCallbacks, HasGameRefer
               final toPlayer = jugador.position - position;
               if (toPlayer.length2 > 1e-3) {
                 final dir = toPlayer.normalized();
-                position += dir * speed * dt;
+                position += dir * speed * slowMult * dt;
               }
             }
           }
@@ -99,16 +107,17 @@ class Saw extends SpriteAnimationComponent with CollisionCallbacks, HasGameRefer
     super.onCollisionStart(intersectionPoints, other);
 
     if (other is Jugador && !other.esInvulnerable) {
-      other.recibirDano(1);
+      other.morir(); // Sierra = muerte instantánea (no solo daño)
       if (movePattern == MovePattern.follow) {
-        resetAfterKill(); // Reset position even on hit to give breathing room
+        resetAfterKill();
       }
     }
   }
 }
 
 /// Spike trap
-class Spike extends SpriteComponent with CollisionCallbacks, HasGameReference<SquishyDashGame> {
+class Spike extends SpriteComponent
+    with CollisionCallbacks, HasGameReference<SquishyDashGame> {
   Spike({required Vector2 position})
     : super(position: position, size: Vector2(32, 32)); // Size 32x32
 
@@ -127,7 +136,7 @@ class Spike extends SpriteComponent with CollisionCallbacks, HasGameReference<Sq
     await super.onLoad();
     // Hitbox
     add(RectangleHitbox(size: Vector2(32, 16), position: Vector2(0, 16)));
-    
+
     sprite = await game.loadSprite('Componentes/pinchos.png');
   }
 

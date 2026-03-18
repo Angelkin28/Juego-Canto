@@ -80,65 +80,67 @@ class _StoryDialogueWidgetState extends State<StoryDialogueWidget> {
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Speaker name
-              Text(
-                dialogue.speaker,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: emotionColor,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Dialogue text
-              Text(
-                dialogue.text,
-                style: const TextStyle(
-                  fontSize: 18,
-                  color: Colors.white,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Continue button
-              Align(
-                alignment: Alignment.centerRight,
-                child: ElevatedButton(
-                  onPressed: _nextDialogue,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: emotionColor,
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                  ),
-                  child: Text(
-                    currentDialogueIndex < widget.dialogues.length - 1
-                        ? 'Siguiente'
-                        : '¡Continuar!',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Speaker name
+                Text(
+                  dialogue.speaker,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: emotionColor,
                   ),
                 ),
-              ),
-
-              // Progress indicator
-              const SizedBox(height: 12),
-              LinearProgressIndicator(
-                value: (currentDialogueIndex + 1) / widget.dialogues.length,
-                backgroundColor: Colors.grey[800],
-                valueColor: AlwaysStoppedAnimation<Color>(emotionColor),
-              ),
-            ],
+                const SizedBox(height: 16),
+          
+                // Dialogue text
+                Text(
+                  dialogue.text,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    color: Colors.white,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 24),
+          
+                // Continue button
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton(
+                    onPressed: _nextDialogue,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: emotionColor,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: Text(
+                      currentDialogueIndex < widget.dialogues.length - 1
+                          ? 'Siguiente'
+                          : '¡Continuar!',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+          
+                // Progress indicator
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: (currentDialogueIndex + 1) / widget.dialogues.length,
+                  backgroundColor: Colors.grey[800],
+                  valueColor: AlwaysStoppedAnimation<Color>(emotionColor),
+                ),
+              ],
+            ),
           ),
         ),
       ),

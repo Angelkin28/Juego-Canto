@@ -1,5 +1,5 @@
 class SupabaseConfig {
-  static const String supabaseUrl = 'https://oxdjwuoazzjgexnlpfbc.supabase.co';
+  static const String supabaseUrl = 'https://delxvjtejteilzvkpiqm.supabase.co';
   static const String supabaseAnonKey =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94ZGp3dW9henpqZ2V4bmxwZmJjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjMxNzQyODYsImV4cCI6MjA3ODc1MDI4Nn0.dXx9FXSV4dpCsKxblls7HHCN0ZzXXzy9-Kwak09BhaE';
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRlbHh2anRlanRlaWx6dmtwaXFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyNTU4MjAsImV4cCI6MjA4NzgzMTgyMH0.5pEH4IZ_s_prsroD7ETm1OwM94en9YxXdORt8H67dlQ';
 }

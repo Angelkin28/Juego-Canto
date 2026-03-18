@@ -1,18 +1,18 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/power_up.dart';
-import '../services/servicio_supabase.dart';
-import '../services/servicio_stripe.dart';
-import 'pantalla_iniciar_sesion.dart';
+import '../services/service_supabase.dart';
+import '../services/service_stripe.dart';
+import 'screen_login.dart';
 
-class PantallaTiendaImpl extends StatefulWidget {
-  const PantallaTiendaImpl({super.key});
+class ScreenShopImpl extends StatefulWidget {
+  const ScreenShopImpl({super.key});
 
   @override
-  State<PantallaTiendaImpl> createState() => _EstadoPantallaTiendaImpl();
+  State<ScreenShopImpl> createState() => _EstadoScreenShopImpl();
 }
 
-class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
+class _EstadoScreenShopImpl extends State<ScreenShopImpl> {
   final _supabase = SupabaseService();
   final _stripe = StripeService();
 
@@ -105,9 +105,9 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
     await prefs.setBool('effect_unlock_history', false);
 
     // Set flags based on active powerups (we need to iterate active IDs and find their types)
-    // Since we only have the current 'powerUp' object easily accessible here, 
+    // Since we only have the current 'powerUp' object easily accessible here,
     // we should iterate _powerUps list and check if their ID is in _activePowerUpIds
-    
+
     for (final p in _powerUps) {
       if (_activePowerUpIds.contains(p.id)) {
         if (p.name.contains('50 Vidas')) {
@@ -137,18 +137,18 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
         for (int i = 1; i <= 10; i++) {
           await _supabase.unlockLevel(_supabase.userId ?? 'local_session', i);
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('¡Todos los niveles desbloqueados!')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Todos los niveles desbloqueados!')));
       } else if (powerUp.name.contains('Historia')) {
         // Desbloquear toda la historia inmediatamente
         debugPrint('Activado: Desbloquear Historia');
         for (int i = 1; i <= 10; i++) {
           await _supabase.unlockHistory(i);
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('¡Toda la historia desbloqueada!')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Historia completa desbloqueada!')));
       }
     }
   }
@@ -169,7 +169,7 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
               Icon(Icons.login, color: Color(0xFFFFD700), size: 32),
               SizedBox(width: 12),
               Text(
-                'Iniciar Sesión',
+                'Iniciar Sesion',
                 style: TextStyle(
                   color: Color(0xFFFFD700),
                   fontWeight: FontWeight.bold,
@@ -178,8 +178,8 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
             ],
           ),
           content: const Text(
-            'Necesitas una cuenta para realizar compras.\n\n'
-            '¿Deseas iniciar sesión o registrarte?',
+            'You need an account to make purchases.\n\n'
+            'Deseas iniciar sesion o registrarte?',
             style: TextStyle(color: Colors.white),
           ),
           actions: [
@@ -196,7 +196,7 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
                 backgroundColor: const Color(0xFFFFD700),
                 foregroundColor: Colors.black,
               ),
-              child: const Text('Iniciar Sesión'),
+              child: const Text('Iniciar Sesion'),
             ),
           ],
         ),
@@ -205,7 +205,7 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
       if (result == true && mounted) {
         // Navegar a la pantalla de login
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const PantallaIniciarSesion()),
+          MaterialPageRoute(builder: (_) => const ScreenLogin()),
         );
       }
       return;
@@ -258,14 +258,15 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
             _showSuccessDialog(powerUp);
 
             // Auto-activar si es un desbloqueo
-            if (powerUp.name.contains('Niveles') || powerUp.name.contains('Historia')) {
+            if (powerUp.name.contains('Niveles') ||
+                powerUp.name.contains('Historia')) {
               await _togglePowerUp(powerUp);
             }
           } catch (dbError) {
             // El pago se hizo pero hubo error al guardar
             _showMessage(
-              'Pago realizado exitosamente. '
-              'Si no ves el item, contacta soporte con este código: '
+              'Pago exitoso. '
+              'If item not visible, contact support with code: '
               'stripe_${DateTime.now().millisecondsSinceEpoch}',
             );
             debugPrint(
@@ -279,7 +280,7 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
     } catch (e) {
       if (mounted) {
         Navigator.pop(context);
-        _showMessage('Error al procesar el pago: ${e.toString()}');
+        _showMessage('Error de pago: ${e.toString()}');
       }
     }
   }
@@ -310,7 +311,7 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                '¡Compra Exitosa!',
+                'Compra Exitosa!',
                 style: TextStyle(
                   color: powerUp.color,
                   fontWeight: FontWeight.bold,
@@ -320,8 +321,8 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
           ],
         ),
         content: Text(
-          '¡Felicidades! Has comprado "${powerUp.name}".\n\n'
-          'Ya puedes activarlo desde la tienda cuando quieras.',
+          'Bien hecho! Compraste "${powerUp.name}".\n\n'
+          'Puedes activarlo desde la tienda cuando quieras.',
           style: const TextStyle(color: Colors.white),
         ),
         actions: [
@@ -399,7 +400,7 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
           ),
           const SizedBox(width: 12),
           const Text(
-            'TIENDA',
+            'SHOP',
             style: TextStyle(
               color: Colors.white,
               fontSize: 22,
@@ -682,8 +683,8 @@ class _EstadoPantallaTiendaImpl extends State<PantallaTiendaImpl> {
                             const SizedBox(width: 6),
                             Text(
                               isOwned
-                                  ? (isActive ? 'DESACTIVAR' : 'ACTIVAR')
-                                  : 'COMPRAR',
+                                  ? (isActive ? 'DEACTIVATE' : 'ACTIVATE')
+                                  : 'BUY',
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
